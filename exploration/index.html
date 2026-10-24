@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>aelonyori</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="css/style.css?v=24">
+    <link rel="stylesheet" href="css/sampler.css?v=6">
+    <link rel="stylesheet" href="css/video-synth.css?v=6">
+</head>
+<body>
+    <button type="button" id="navToVideoSynthBtn" class="edgeNav edgeNavLeft edgeNavVideoOpen" aria-label="open video synth">&lt;</button>
+    <button type="button" id="navToTextVideoBtn" class="edgeNav edgeNavLeft edgeNavTextVideoOpen" aria-label="open text with video" hidden>&lt;</button>
+    <button type="button" id="navToSamplerBtn" class="edgeNav edgeNavRight edgeNavSamplerOpen" aria-label="open sampler">&gt;</button>
+    <button type="button" id="navToDawBtn" class="edgeNav edgeNavLeft edgeNavSamplerBack" aria-label="back to daw" hidden>&lt;</button>
+    <button type="button" id="navToDawFromVideoBtn" class="edgeNav edgeNavRight edgeNavVideoBack" aria-label="back to daw" hidden>&gt;</button>
+    <button type="button" id="navToVideoFromTextBtn" class="edgeNav edgeNavRight edgeNavTextVideoBack" aria-label="back to video synth" hidden>&gt;</button>
+
+    <div class="container">
+        <section id="samplePadWrap" class="samplePadWrap" hidden aria-label="sample pad">
+            <div id="samplePadGrid" class="samplePadGrid" role="group" aria-label="sample pads"></div>
+            <section id="samplePadRollWrap" class="samplePadRollWrap" hidden aria-label="sample pad roll">
+                <div class="samplePadRollHeader">
+                    <span class="samplePadRollTitle">pad playback</span>
+                    <div class="samplePadRollControls">
+                        <label class="field samplePadRollLenField">
+                            <span class="fieldLabel">steps</span>
+                            <input id="samplePadRollLength" type="range" min="1" max="256" step="1" value="16" aria-label="sample pad roll steps" />
+                            <input id="samplePadRollLengthOut" class="num" type="number" min="1" max="256" step="1" value="16" aria-label="sample pad roll length" />
+                        </label>
+                        <label class="field samplePadRollLenField">
+                            <span class="fieldLabel">beats</span>
+                            <input id="samplePadRollBeatSteps" type="range" min="1" max="16" step="1" value="4" aria-label="sample pad roll beat grouping" />
+                            <input id="samplePadRollBeatStepsOut" class="num" type="number" min="1" max="16" step="1" value="4" aria-label="sample pad roll beat grouping value" />
+                        </label>
+                    </div>
+                </div>
+                <div id="samplePadRollGrid" class="samplePadRollGrid" role="group" aria-label="sample pad roll grid"></div>
+            </section>
+        </section>
+
+        <h1 id="mainLogo" class="logo" aria-label="aelonyori">
+            <button type="button" class="letter" data-key="0" data-letter="a" aria-pressed="false">a</button>
+            <button type="button" class="letter" data-key="1" data-letter="e" aria-pressed="false">e</button>
+            <button type="button" class="letter" data-key="2" data-letter="l" aria-pressed="false">l</button>
+            <button type="button" class="letter" data-key="3" data-letter="o" aria-pressed="false">o</button>
+            <button type="button" class="letter" data-key="4" data-letter="n" aria-pressed="false">n</button>
+            <button type="button" class="letter" data-key="5" data-letter="y" aria-pressed="false">y</button>
+            <button type="button" class="letter" data-key="6" data-letter="o" aria-pressed="false">o</button>
+            <button type="button" class="letter" data-key="7" data-letter="r" aria-pressed="false">r</button>
+            <button type="button" class="letter" data-key="8" data-letter="i" aria-pressed="false">i</button>
+            <button type="button" class="logoStar" id="themeStarBtn" aria-label="theme colors" hidden></button>
+        </h1>
+
+        <section id="daw" class="daw" hidden aria-label="daw">
+            <div id="tracks" class="tracks" aria-label="tracks"></div>
+        </section>
+    </div>
+
+    <section id="videoSynthRoot" class="videoSynthRoot" hidden aria-label="video synthesis"></section>
+
+    <section id="textVideoRoot" class="textVideoRoot" hidden aria-label="text with video">
+        <div class="textVideoShell">
+            <section id="textVideoStage" class="textVideoStage" aria-label="text preview stage">
+                <div id="textVideoInterior" class="textVideoInterior">
+                    <h1 id="textVideoWord" class="logo textVideoWord" aria-live="polite" aria-label="text preview"></h1>
+                </div>
+            </section>
+
+            <section class="textVideoControls" aria-label="text controls">
+                <label class="field textVideoInsetField textVideoTextField">
+                    <span class="fieldLabel">text</span>
+                    <textarea id="textVideoInput" inputmode="text" autocomplete="off" spellcheck="false" maxlength="128" placeholder="artist name" aria-label="text to render" rows="2"></textarea>
+                    <span id="textVideoCount" class="status textVideoCount" aria-live="polite"></span>
+                </label>
+
+                <div class="textVideoStyleGrid" aria-label="text wrap">
+                    <label class="field textVideoInsetField textVideoWrapToggleField">
+                        <span class="fieldLabel">split spaces</span>
+                        <button type="button" class="switchToggle" id="textVideoSplitSpacesToggleBtn" aria-label="split on spaces" aria-pressed="true"></button>
+                    </label>
+                    <label class="field textVideoInsetField">
+                        <span class="fieldLabel">video scale</span>
+                        <input id="textVideoVideoScale" type="range" min="1" max="100" step="1" value="84" aria-label="video scale" />
+                        <input id="textVideoVideoScaleOut" class="num" type="number" min="1" max="100" step="1" value="84" aria-label="video scale value" />
+                    </label>
+                </div>
+
+                <div class="textVideoInsetGrid" aria-label="text margins">
+                    <label class="field textVideoInsetField">
+                        <span class="fieldLabel">top margin</span>
+                        <input id="textVideoPadTop" type="range" min="0" max="25" step="1" value="0" aria-label="top margin" />
+                        <input id="textVideoPadTopOut" class="num" type="number" min="0" max="25" step="1" value="0" aria-label="top margin value" />
+                    </label>
+                    <label class="field textVideoInsetField">
+                        <span class="fieldLabel">bottom margin</span>
+                        <input id="textVideoPadBottom" type="range" min="0" max="25" step="1" value="0" aria-label="bottom margin" />
+                        <input id="textVideoPadBottomOut" class="num" type="number" min="0" max="25" step="1" value="0" aria-label="bottom margin value" />
+                    </label>
+                    <label class="field textVideoInsetField">
+                        <span class="fieldLabel">left</span>
+                        <input id="textVideoPadLeft" type="range" min="0" max="25" step="1" value="0" aria-label="left margin" />
+                        <input id="textVideoPadLeftOut" class="num" type="number" min="0" max="25" step="1" value="0" aria-label="left margin value" />
+                    </label>
+                    <label class="field textVideoInsetField">
+                        <span class="fieldLabel">right</span>
+                        <input id="textVideoPadRight" type="range" min="0" max="25" step="1" value="0" aria-label="right margin" />
+                        <input id="textVideoPadRightOut" class="num" type="number" min="0" max="25" step="1" value="0" aria-label="right margin value" />
+                    </label>
+                </div>
+
+                <div class="textVideoVideoPositionGrid" aria-label="video framing position">
+                    <label class="field textVideoInsetField">
+                        <span class="fieldLabel">video x</span>
+                        <input id="textVideoVideoX" type="range" min="0" max="100" step="1" value="50" aria-label="video x position" />
+                        <input id="textVideoVideoXOut" class="num" type="number" min="0" max="100" step="1" value="50" aria-label="video x position value" />
+                    </label>
+                    <label class="field textVideoInsetField">
+                        <span class="fieldLabel">video y</span>
+                        <input id="textVideoVideoY" type="range" min="0" max="100" step="1" value="60" aria-label="video y position" />
+                        <input id="textVideoVideoYOut" class="num" type="number" min="0" max="100" step="1" value="60" aria-label="video y position value" />
+                    </label>
+                </div>
+
+                <div class="controls textVideoActions" aria-label="text view actions">
+                    <button type="button" class="btn" id="textVideoResetBtn">reset</button>
+                    <button type="button" class="btn" id="textVideoFullscreenBtn">fullscreen</button>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <main id="samplerRoot" class="samplerRoot" aria-label="sampler">
+        <section class="samplerShell" aria-label="sampler app">
+            <header class="samplerTopBar" aria-label="sampler controls">
+                <label class="field samplerField">
+                    <span class="fieldLabel">bpm</span>
+                    <input id="samplerBpm" type="range" min="20" max="360" step="1" value="120" aria-label="sampler bpm" />
+                    <input id="samplerBpmOut" class="num" type="number" min="20" max="360" step="1" value="120" aria-label="sampler bpm value" />
+                </label>
+
+                <label class="field samplerField">
+                    <span class="fieldLabel">steps</span>
+                    <input id="samplerSteps" type="range" min="4" max="256" step="1" value="16" aria-label="sampler steps" />
+                    <input id="samplerStepsOut" class="num" type="number" min="4" max="256" step="1" value="16" aria-label="sampler steps value" />
+                </label>
+
+                <label class="field samplerField">
+                    <span class="fieldLabel">beat</span>
+                    <input id="samplerBeat" type="range" min="1" max="16" step="1" value="4" aria-label="sampler beat grouping" />
+                    <input id="samplerBeatOut" class="num" type="number" min="1" max="16" step="1" value="4" aria-label="sampler beat grouping value" />
+                </label>
+            </header>
+
+            <div class="samplerPackBar" aria-label="sampler sample packs">
+                <label class="field samplerPackField">
+                    <span class="fieldLabel">pack</span>
+                    <input id="samplerPackName" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="sample pack" aria-label="sampler pack name" />
+                </label>
+
+                <div class="controls samplerPackActions" aria-label="sampler pack actions">
+                    <button type="button" class="btn" id="samplerPackUploadBtn">upload pack</button>
+                    <button type="button" class="btn" id="samplerPackDownloadBtn">download pack</button>
+                </div>
+                <input id="samplerPackUploadInput" type="file" accept="application/json,.json" hidden />
+            </div>
+
+            <nav class="samplerTabs" aria-label="sampler views">
+                <button type="button" class="samplerTab is-active" data-tab="pads" aria-pressed="true">pads</button>
+                <button type="button" class="samplerTab" data-tab="compose" aria-pressed="false">compose</button>
+            </nav>
+
+            <section id="samplerPadsView" class="samplerView" aria-label="sample pads">
+                <div id="samplerPadGrid" class="samplerPadGrid" role="group" aria-label="16 sample pads"></div>
+            </section>
+
+            <section id="samplerComposeView" class="samplerView" aria-label="sampler composer" hidden>
+                <div id="samplerComposeGrid" class="samplerComposeGrid" role="group" aria-label="sampler sequence grid"></div>
+            </section>
+        </section>
+
+        <div id="samplerPadsBar" class="transportBar samplerPadsBar" data-loop="0" hidden aria-label="sampler pads controls">
+            <button type="button" id="samplerRatchetBtn" class="transportIconBtn transportSettingsBtn" aria-label="pad ratchet settings" aria-pressed="false" title="pad ratchet settings">⚙</button>
+            <button type="button" id="samplerRecordFab" class="transportIconBtn samplerTransportRecordBtn" aria-label="toggle sampler record" aria-pressed="false" title="record">
+                <span class="samplerRecordIcon" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div id="samplerComposeBar" class="transportBar samplerComposeBar" data-playing="0" data-loop="0" hidden aria-label="sampler compose controls">
+            <button type="button" id="samplerPlayFab" class="transportIconBtn transportPlayBtn" aria-label="play" aria-pressed="false">
+                <span class="transportPlayIcon" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="transportSeekBtn" aria-label="playback position">
+                <span class="transportTicks" id="samplerComposeTicks" aria-hidden="true"></span>
+            </button>
+        </div>
+        <div id="samplerRecordStatus" class="samplerRecordStatus" aria-live="polite" hidden>recording...</div>
+        <div id="samplerComposeRatchetPicker" class="samplerComposeRatchetPicker" hidden aria-label="set compose ratchet" role="dialog"></div>
+    </main>
+
+    <div id="samplePadToolbar" class="samplePadToolbar" aria-label="sample pad tools" hidden>
+        <button type="button" id="samplePadEditBtn" class="samplePadEditBtn" aria-label="edit sample pads" aria-pressed="false" title="edit sample pads">✎</button>
+        <div id="samplePadEditor" class="samplePadEditor" hidden aria-label="sample pad editor">
+            <span id="samplePadEditorLabel" class="samplePadEditorLabel">pad 1</span>
+            <button type="button" id="samplePadPreviewBtn" class="samplePadPreviewBtn" aria-label="preview selected sample pad" title="preview selected sample pad">▶</button>
+            <label class="field samplePadEditorField">
+                <span class="fieldLabel">repeat</span>
+                <select id="samplePadRatchetSelect" aria-label="sample pad repeat">
+                    <option value="0.25">1/4</option>
+                    <option value="0.3333">1/3</option>
+                    <option value="0.5">1/2</option>
+                    <option value="0.6667">2/3</option>
+                    <option value="1" selected>1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                </select>
+            </label>
+            <label class="field samplePadEditorField">
+                <span class="fieldLabel">trigger</span>
+                <input id="samplePadTriggerInput" type="text" inputmode="latin" autocomplete="off" spellcheck="false" maxlength="2" placeholder="az" aria-label="sample pad trigger" />
+            </label>
+        </div>
+    </div>
+
+    <div id="samplePadModeToolbar" class="samplePadModeToolbar" aria-label="sample pad playback mode" hidden>
+        <button type="button" id="samplePadPlaybackModeBtn" class="samplePadModeBtn" aria-label="sample pad playback mode" aria-pressed="false" title="sample pad playback">▦</button>
+    </div>
+
+    <div id="themePicker" class="themePicker" hidden>
+        <div class="themePickerBox" id="themePickerBox" role="dialog" aria-label="theme">
+            <div class="themePickerRow themePickerColors" id="themeControls" aria-label="theme colors">
+                <input type="color" id="themeColorA" class="themeSwatch" aria-label="theme color 1" value="#000000" />
+                <button type="button" class="caret themeSwapBtn" id="themeSwapBtn" aria-label="swap theme colors">⇄</button>
+                <input type="color" id="themeColorB" class="themeSwatch" aria-label="theme color 2" value="#ffffff" />
+            </div>
+        </div>
+    </div>
+
+    <div id="themeEnableModal" class="themePicker" hidden>
+        <div class="themePickerBox" role="dialog" aria-modal="true" aria-label="enable custom theme">
+            <div class="themePickerRow">
+                <span>Do you want to enable custom theming?</span>
+            </div>
+            <div class="themePickerRow">
+                <button type="button" class="btn" id="themeEnableYesBtn">Yes</button>
+                <button type="button" class="btn" id="themeEnableNoBtn">No</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="transportBar" class="transportBar" aria-label="transport" data-playing="0" hidden>
+        <button type="button" id="transportSettingsBtn" class="transportIconBtn transportSettingsBtn" aria-label="settings" aria-pressed="false" title="settings">⚙</button>
+        <button type="button" id="transportPlayBtn" class="transportIconBtn transportPlayBtn" aria-label="play" aria-pressed="false">
+            <span class="transportPlayIcon" aria-hidden="true"></span>
+        </button>
+        <button type="button" id="transportRestartBtn" class="transportIconBtn transportRestartBtn" aria-label="restart" title="restart">↺</button>
+        <button type="button" id="transportSeekBtn" class="transportSeekBtn" aria-label="seek">
+            <span class="transportTicks" id="transportTicks" aria-hidden="true"></span>
+            <span class="transportSubtitle" id="transportSubtitle" aria-hidden="true" hidden></span>
+        </button>
+    </div>
+
+    <div id="samplePadRollRatchetPicker" class="samplePadRollRatchetPicker" hidden aria-label="set ratchet" role="dialog"></div>
+
+    <button type="button" id="padPlaybackChip" class="padPlaybackChip" aria-label="sample pad playback" hidden>
+        <span class="padPlaybackChipIcon" aria-hidden="true">▦</span>
+        <span class="padPlaybackChipText">sample pad playback</span>
+    </button>
+
+    <div id="subtitleStack" class="subtitleStack" aria-hidden="true" hidden>
+        <div id="subtitleLower" class="subtitleLine subtitleLineLower" hidden></div>
+        <div id="subtitleUpper" class="subtitleLine subtitleLineUpper" hidden></div>
+    </div>
+
+    <div id="settingsModal" class="settingsModal" hidden>
+        <div class="settingsPanel" id="settingsPanel" role="dialog" aria-modal="true" aria-label="settings">
+            <div class="settingsSection" aria-label="presets">
+                <label class="field settingsField">
+                    <span class="fieldLabel">preset</span>
+                    <select id="presetSelect" aria-label="preset select"></select>
+                </label>
+
+                <label class="field settingsField">
+                    <span class="fieldLabel">name</span>
+                    <input id="presetName" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="song" />
+                    <span id="presetStatus" class="status" aria-live="polite"></span>
+                </label>
+
+                <label class="field settingsField settingsFieldAutoSave">
+                    <span class="fieldLabel">autosave</span>
+                    <button type="button" class="switchToggle" id="autosaveToggleBtn" aria-label="autosave" aria-pressed="false"></button>
+                    <select id="autosaveInterval" aria-label="autosave interval">
+                        <option value="1">1 min</option>
+                        <option value="5" selected>5 min</option>
+                        <option value="10">10 min</option>
+                        <option value="15">15 min</option>
+                        <option value="30">30 min</option>
+                        <option value="60">60 min</option>
+                    </select>
+                </label>
+
+                <div class="controls settingsRow" aria-label="preset actions">
+                    <button type="button" class="btn" id="presetNewBtn">new</button>
+                    <button type="button" class="btn" id="presetSaveBtn">save</button>
+                    <button type="button" class="btn" id="presetLoadBtn">load</button>
+                    <button type="button" class="btn" id="presetDefaultBtn">default</button>
+                </div>
+
+                <details class="songIo settingsSongIo" id="songIo">
+                    <summary class="songIoSummary" aria-label="toggle song JSON">
+                        <button type="button" class="btn" id="songJsonCopyBtn">copy json</button>
+                        <button type="button" class="btn" id="songJsonApplyBtn">apply json</button>
+                        <button type="button" class="btn" id="songJsonDownloadBtn">download json</button>
+                        <button type="button" class="btn" id="songJsonUploadBtn">upload json</button>
+                        <input id="songJsonUploadInput" type="file" accept="application/json,.json" hidden />
+                        <span class="btn songIoToggle">JSON</span>
+                    </summary>
+                    <div class="songIoBody">
+                        <div class="songJsonWrap">
+                            <pre id="songJsonHighlight" class="songJsonHighlight" aria-hidden="true"></pre>
+                            <textarea id="songJson" class="songJson" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="song json" placeholder="paste song JSON here"></textarea>
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+            <div class="settingsDivider" aria-hidden="true"></div>
+
+            <div class="settingsSection" aria-label="range">
+                <label class="field settingsField settingsRangeField">
+                    <span class="fieldLabel">range</span>
+                    <select id="rangeFrom" aria-label="range start"></select>
+                    <select id="rangeTo" aria-label="range end"></select>
+                </label>
+
+                <div class="controls settingsRow" aria-label="range actions">
+                    <button type="button" class="btn" id="rangeCopyBtn">copy</button>
+                    <button type="button" class="btn" id="rangeDeleteBtn">delete</button>
+                    <button type="button" class="btn" id="rangeDuplicateBtn">duplicate</button>
+                    <button type="button" class="btn btn-toggle" id="rangeLoopBtn" aria-pressed="false">loop</button>
+                </div>
+            </div>
+
+            <div class="settingsDivider" aria-hidden="true"></div>
+
+            <div class="settingsSection" aria-label="params">
+                <div class="globalSliders settingsSliders" aria-label="global params">
+                    <label class="field">
+                        <span class="fieldLabel">main</span>
+                        <input id="globalVolume" type="range" min="0" max="127" step="1" value="100" />
+                        <input id="globalVolumeOut" class="num" type="number" min="0" max="127" step="1" value="100" />
+                    </label>
+
+                    <label class="field">
+                        <span class="fieldLabel">tempo</span>
+                        <input id="tempo" type="range" min="20" max="360" step="1" value="120" />
+                        <input id="tempoOut" class="num" type="number" min="20" max="360" step="1" value="120" />
+                    </label>
+
+                    <label class="field">
+                        <span class="fieldLabel">steps</span>
+                        <input id="steps" type="range" min="4" max="256" step="1" value="16" />
+                        <input id="stepsOut" class="num" type="number" min="4" max="256" step="1" value="16" />
+                    </label>
+
+                    <label class="field">
+                        <span class="fieldLabel">beat</span>
+                        <input id="beatSteps" type="range" min="1" max="16" step="1" value="4" />
+                        <input id="beatStepsOut" class="num" type="number" min="1" max="16" step="1" value="4" />
+                    </label>
+
+                    <label class="field">
+                        <span class="fieldLabel">swing</span>
+                        <input id="globalSwing" type="range" min="0" max="127" step="1" value="0" />
+                        <input id="globalSwingOut" class="num" type="number" min="0" max="127" step="1" value="0" />
+                    </label>
+                </div>
+
+            </div>
+
+            <div class="settingsDivider" aria-hidden="true"></div>
+
+            <div class="settingsSection" aria-label="follow">
+                <label class="field settingsField" aria-label="follow">
+                    <span class="fieldLabel">follow playhead</span>
+                    <button type="button" class="switchToggle" id="autoscrollToggleBtn" aria-label="follow playhead" aria-pressed="false"></button>
+                </label>
+            </div>
+
+            <div class="settingsSection" aria-label="sample pad">
+                <label class="field settingsField">
+                    <span class="fieldLabel">sample pad</span>
+                    <button type="button" class="switchToggle" id="samplePadToggleBtn" aria-label="sample pad" aria-pressed="false"></button>
+                </label>
+            </div>
+
+            <div class="settingsDivider" aria-hidden="true"></div>
+
+            <div class="settingsSection" aria-label="theme">
+                <label class="field settingsField">
+                    <span class="fieldLabel">theme</span>
+                    <button type="button" class="switchToggle" id="themeModeBtn" aria-label="theme mode" aria-pressed="false"></button>
+                    <button type="button" class="caret themeResetBtn" id="themeResetBtn" aria-label="reset theme">↺</button>
+                </label>
+
+                <label class="field settingsField" id="gradientAnimationRow">
+                    <span class="fieldLabel">gradient</span>
+                    <button type="button" class="switchToggle" id="gradientAnimationToggleBtn" aria-label="gradient animation" aria-pressed="true"></button>
+                </label>
+
+                <div id="settingsThemeControlsMount" class="settingsThemeControlsMount" aria-label="theme options" hidden></div>
+
+                <label class="field settingsField">
+                    <span class="fieldLabel">star bounce</span>
+                    <button type="button" class="switchToggle" id="starBounceToggleBtn" aria-label="star bounce" aria-pressed="false"></button>
+                </label>
+
+                <label class="field settingsField">
+                    <span class="fieldLabel">always bounce</span>
+                    <button type="button" class="switchToggle" id="starBounceAlwaysToggleBtn" aria-label="always bounce" aria-pressed="false"></button>
+                </label>
+            </div>
+
+            <div class="settingsSection" aria-label="bump">
+                <label class="field settingsField">
+                    <span class="fieldLabel">bump</span>
+                    <button type="button" class="switchToggle" id="bumpToggleBtn" aria-label="bump text" aria-pressed="false"></button>
+                </label>
+
+                <div class="field settingsField settingsFieldRange" id="bumpHeightRow" aria-label="bump height" hidden>
+                    <span class="rangeEdgeLabel">low</span>
+                    <input id="bumpHeight" type="range" min="0" max="100" step="1" value="0" aria-label="bump height low to high" />
+                    <span class="rangeEdgeLabel rangeEdgeLabelEnd">high</span>
+                    <input id="bumpHeightOut" class="num rangeValueMirror" type="number" min="0" max="100" step="1" value="0" aria-hidden="true" tabindex="-1" />
+                </div>
+
+                <div class="field settingsField settingsFieldRange" id="bumpIntensityRow" aria-label="bump intensity" hidden>
+                    <span class="rangeEdgeLabel">soft</span>
+                    <input id="bumpIntensity" type="range" min="0" max="100" step="1" value="50" aria-label="bump intensity softer to harder" />
+                    <span class="rangeEdgeLabel rangeEdgeLabelEnd">hard</span>
+                    <input id="bumpIntensityOut" class="num rangeValueMirror" type="number" min="0" max="100" step="1" value="50" aria-hidden="true" tabindex="-1" />
+                </div>
+
+                <div class="field settingsField settingsFieldRange" id="bumpBounceRow" aria-label="bump bounce" hidden>
+                    <span class="rangeEdgeLabel">tight</span>
+                    <input id="bumpBounce" type="range" min="0" max="100" step="1" value="50" aria-label="bump bounce tight to rubbery" />
+                    <span class="rangeEdgeLabel rangeEdgeLabelEnd">rubber</span>
+                    <input id="bumpBounceOut" class="num rangeValueMirror" type="number" min="0" max="100" step="1" value="50" aria-hidden="true" tabindex="-1" />
+                </div>
+            </div>
+
+            <div class="settingsSection" aria-label="subtitles">
+                <label class="field settingsField">
+                    <span class="fieldLabel">subtitles</span>
+                    <button type="button" class="switchToggle" id="subtitlesToggleBtn" aria-label="subtitles" aria-pressed="false"></button>
+                </label>
+
+                <div class="field settingsField settingsFieldRange" id="subtitlesSpeedRow" aria-label="subtitle speed" hidden>
+                    <span class="rangeEdgeLabel">slower</span>
+                    <input id="subtitlesSpeed" type="range" min="20" max="200" step="1" value="100" aria-label="subtitle speed slower to faster" />
+                    <span class="rangeEdgeLabel rangeEdgeLabelEnd">faster</span>
+                    <input id="subtitlesSpeedOut" class="num rangeValueMirror" type="number" min="20" max="200" step="1" value="100" aria-hidden="true" tabindex="-1" />
+                </div>
+            </div>
+
+            <div class="settingsSection" aria-label="auto expand">
+                <div class="settingsInlineRow" id="autoExpandToggleRow">
+                    <label class="field settingsField">
+                        <span class="fieldLabel">auto expand</span>
+                        <button type="button" class="switchToggle" id="autoExpandToggleBtn" aria-label="auto expand" aria-pressed="false"></button>
+                    </label>
+                    <a href="docs/" id="settingsDocsLink" class="settingsDocsLinkInline" target="_blank" rel="noopener">documentation ↗</a>
+                </div>
+
+                <div class="settingsInlineRow" id="autoExpandSpeedRow" aria-label="auto expand speed" hidden>
+                    <div class="field settingsField settingsFieldRange settingsInlineRowFill">
+                        <span class="rangeEdgeLabel">slower</span>
+                        <input id="autoExpandSpeed" type="range" min="0" max="200" step="1" value="100" aria-label="auto expand slower to faster" />
+                        <span class="rangeEdgeLabel rangeEdgeLabelEnd">faster</span>
+                        <input id="autoExpandSpeedOut" class="num rangeValueMirror" type="number" min="0" max="200" step="1" value="100" aria-hidden="true" tabindex="-1" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="autosaveStatus" class="status autosaveStatus" aria-live="polite" hidden>saving</div>
+
+    <script src="js/shared-utils.js?v=1" defer></script>
+    <script src="js/status-hub.js?v=1" defer></script>
+    <script src="js/sampler.js?v=4" defer></script>
+    <script src="js/video-synth.js?v=6" defer></script>
+    <script src="js/app.js?v=11" defer></script>
+</body>
+</html>

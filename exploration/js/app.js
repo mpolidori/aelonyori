@@ -3186,7 +3186,7 @@
   }
 
   function buildDocsUrl() {
-    const url = new URL("/docs/", window.location.origin);
+    const url = new URL("docs/", window.location.href);
     if (themeEnabled) {
       url.searchParams.set(
         "themeA",

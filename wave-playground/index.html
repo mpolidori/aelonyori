@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waveform Sculptor</title>
+<link rel="stylesheet" href="css/styles.css">
+<!-- Plain scripts (not ES modules) so the page also works from file://. Order matters. -->
+<script defer src="js/state.js"></script>
+<script defer src="js/dsp.js"></script>
+<script defer src="js/generators.js"></script>
+<script defer src="js/view.js"></script>
+<script defer src="js/history.js"></script>
+<script defer src="js/theme.js"></script>
+<script defer src="js/render.js"></script>
+<script defer src="js/audio.js"></script>
+<script defer src="js/wav.js"></script>
+<script defer src="js/tools.js"></script>
+<script defer src="js/controls.js"></script>
+<script defer src="js/main.js"></script>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>Waveform Sculptor</h1>
+  <div class="status-cluster">
+    <div>Length: <b id="statLength">--</b></div>
+    <div>Loop: <b id="statLoop">--</b></div>
+    <div>Target: <b id="statTarget">--</b></div>
+    <div>Cursor: <b id="statCursor">--</b></div>
+  </div>
+</header>
+
+<div class="canvas-wrapper">
+  <canvas id="mainCanvas"></canvas>
+  <canvas id="minimap" title="Click or drag to scroll. Double-click to show all."></canvas>
+</div>
+
+<div class="toolbar">
+  <!-- TRANSPORT -->
+  <div class="tool-row">
+    <div class="tool-group">
+      <button id="btnPlay" title="Play / stop (Space)">▶ Play</button>
+      <label><input type="checkbox" id="chkLoop" checked> Loop</label>
+      <select id="selLoopMode">
+        <option value="seamless">Seamless loop</option>
+        <option value="interval" selected>Retrigger</option>
+      </select>
+      <label id="intervalControls">
+        Every
+        <input type="range" id="loopInterval" min="20" max="5000" step="5" value="250">
+        <span id="intervalVal" class="readout wide"></span>
+      </label>
+    </div>
+
+    <div class="tool-group">
+      <label>
+        Pitch
+        <input type="range" id="pitch" min="-48" max="36" step="0.1" value="0">
+        <span id="pitchVal" class="readout wide"></span>
+      </label>
+      <label>
+        Volume
+        <input type="range" id="volume" min="0" max="1" step="0.01" value="0.7">
+        <span id="volumeVal" class="readout"></span>
+      </label>
+    </div>
+
+    <div class="tool-group subcontrols">
+      <label><input type="checkbox" id="chkLfo"> <b>Pitch LFO</b></label>
+      <select id="selLfoShape">
+        <option value="sine">Sine</option>
+        <option value="triangle">Triangle</option>
+        <option value="sawtooth">Saw</option>
+        <option value="square">Square</option>
+      </select>
+      <label>
+        Rate
+        <input type="range" id="lfoRate" min="0.05" max="50" step="0.05" value="4">
+        <span id="lfoRateVal" class="readout"></span>
+      </label>
+      <label>
+        Depth
+        <input type="range" id="lfoDepth" min="0" max="2400" step="10" value="120">
+        <span id="lfoDepthVal" class="readout"></span>
+      </label>
+    </div>
+
+    <button id="btnExport" class="push-right">Export .WAV</button>
+  </div>
+
+  <!-- DRAW TOOLS -->
+  <div class="tool-row">
+    <div class="tool-group">
+      <span class="tool-group-label">Tool</span>
+      <button class="tool-btn active" data-tool="freehand" title="Freehand (F)">Freehand</button>
+      <button class="tool-btn" data-tool="smooth" title="Smooth brush (S)">Smooth</button>
+      <button class="tool-btn" data-tool="erase" title="Erase brush (E)">Erase</button>
+      <button class="tool-btn" data-tool="select" title="Select a region (M)">Select</button>
+      <button class="tool-btn" data-tool="loop" title="Set the loop region (L)">Loop region</button>
+      <button class="tool-btn" data-tool="pan" title="Pan (H)">Pan</button>
+    </div>
+
+    <div class="tool-group">
+      <label>
+        Brush
+        <input type="range" id="brushPx" min="2" max="200" step="1" value="24">
+        <span id="brushPxVal" class="readout"></span>
+      </label>
+      <label><input type="checkbox" id="chkForwardOnly" checked> Forward-only draw</label>
+    </div>
+
+    <div class="tool-group">
+      <button id="btnUndo" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="btnRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+    </div>
+
+    <div class="tool-group">
+      <span class="tool-group-label">Zoom</span>
+      <button id="btnZoomAll" title="Show all (0)">All</button>
+      <button id="btnZoomSel">Selection</button>
+    </div>
+  </div>
+
+  <!-- STAMP -->
+  <div class="tool-row">
+    <div class="tool-group">
+      <span class="tool-group-label">Stamp</span>
+      <button class="shape-btn" data-shape="sine" title="Stamp tool (T)">Sine</button>
+      <button class="shape-btn" data-shape="square">Square</button>
+      <button class="shape-btn" data-shape="triangle">Triangle</button>
+      <button class="shape-btn" data-shape="saw">Saw</button>
+      <button class="shape-btn" data-shape="noise">Noise</button>
+    </div>
+
+    <div class="tool-group">
+      <label>
+        Cycles
+        <input type="range" id="stampCyclesRange" min="1" max="256" step="1" value="1">
+        <input type="number" id="stampCycles" class="num" min="0.5" max="4096" step="0.5" value="1">
+      </label>
+      <label title="Pitch change from start to end of the stamp. The cycle count stays the same.">
+        Glide
+        <input type="range" id="stampGlide" min="-36" max="36" step="1" value="0">
+        <span id="stampGlideVal" class="readout"></span>
+      </label>
+      <label title="Pulse width for square, skew for sine / triangle / saw. 50% = normal shape.">
+        Width
+        <input type="range" id="stampWidth" min="0.02" max="0.98" step="0.01" value="0.5">
+        <span id="stampWidthVal" class="readout"></span>
+      </label>
+      <label>
+        Blend
+        <select id="stampBlend">
+          <option value="replace">Replace</option>
+          <option value="add">Add (layer)</option>
+          <option value="multiply">Multiply (ring mod)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="tool-group">
+      <label title="Amplitude envelope across each stamp and fill">
+        Taper
+        <select id="stampTaper">
+          <option value="none">None</option>
+          <option value="out">Fade out</option>
+          <option value="in">Fade in</option>
+          <option value="swell">Swell</option>
+        </select>
+      </label>
+      <label title="1 = linear. Higher = faster change at the start of the taper.">
+        Curve
+        <input type="range" id="stampCurve" min="0.25" max="6" step="0.05" value="2">
+        <span id="stampCurveVal" class="readout"></span>
+      </label>
+      <label title="How far the taper goes: 100% = down to silence">
+        Depth
+        <input type="range" id="stampDepth" min="0" max="1" step="0.01" value="1">
+        <span id="stampDepthVal" class="readout"></span>
+      </label>
+    </div>
+
+    <div class="tool-group">
+      <label>
+        Fill amp
+        <input type="range" id="fillAmp" min="0" max="1" step="0.01" value="1">
+        <span id="fillAmpVal" class="readout"></span>
+      </label>
+      <button id="btnFill" title="Stamp the shape across the whole target">Fill target</button>
+    </div>
+  </div>
+
+  <!-- EDIT TARGET -->
+  <div class="tool-row">
+    <div class="tool-group">
+      <span class="tool-group-label">Edit target</span>
+      <button data-op="invert">Invert</button>
+      <button data-op="reverse">Reverse</button>
+      <button data-op="normalize">Normalize</button>
+      <button data-op="fadeIn">Fade in</button>
+      <button data-op="fadeOut">Fade out</button>
+      <button data-op="smooth" title="Smooth amount follows the brush size">Smooth</button>
+      <button data-op="removeDc" title="Remove DC offset">Center (DC)</button>
+      <button data-op="silence">Silence</button>
+    </div>
+
+    <div class="tool-group">
+      <button id="btnCrop">Crop to selection</button>
+    </div>
+
+    <div class="tool-group">
+      <span class="tool-group-label">Generate</span>
+      <select id="genSelect"></select>
+      <button id="btnGenerate">Generate</button>
+      <label title="With no selection, set the buffer length to the full sound"><input type="checkbox" id="chkFitLength" checked> Fit length</label>
+    </div>
+
+    <button id="btnClear" class="danger push-right">Clear all</button>
+  </div>
+
+  <!-- BUFFER -->
+  <div class="tool-row">
+    <div class="tool-group">
+      <span class="tool-group-label">Length</span>
+      <input type="number" id="lenSamples" class="num wide" min="16" max="441000" step="1" value="2048">
+      <span class="readout">spl</span>
+      <select id="lenPreset">
+        <option value="">Presets…</option>
+        <option value="256">256</option>
+        <option value="512">512</option>
+        <option value="1024">1024</option>
+        <option value="2048">2048 (~46 ms)</option>
+        <option value="4096">4096 (~93 ms)</option>
+        <option value="8192">8192 (~186 ms)</option>
+        <option value="22050">22050 (500 ms)</option>
+        <option value="44100">44100 (1 s)</option>
+        <option value="88200">88200 (2 s)</option>
+        <option value="220500">220500 (5 s)</option>
+        <option value="441000">441000 (10 s)</option>
+      </select>
+      <select id="lenMode" title="How to change the length">
+        <option value="pad">Crop / pad (keep pitch)</option>
+        <option value="stretch">Stretch (resample)</option>
+      </select>
+    </div>
+
+    <div class="tool-group">
+      <button id="btnImport">Import audio…</button>
+      <input type="file" id="fileImport" accept="audio/*,.wav,.mp3,.ogg,.flac" hidden>
+    </div>
+  </div>
+</div>
+
+<details class="panel">
+  <summary>Theme</summary>
+  <div id="themeGrid" class="theme-grid"></div>
+</details>
+
+<details class="panel">
+  <summary>Sound design guide</summary>
+  <div class="guide-content">
+    <div class="guide-col">
+      <h3>Basic shapes</h3>
+      <ul>
+        <li><b>Sine:</b> Only the fundamental, no harmonics. Pure, round, soft. Good for sub bass, whistles and bubbles.</li>
+        <li><b>Triangle:</b> Odd harmonics that fall off fast (1/n²). Close to a sine, but a little brighter. Flute-like, soft leads.</li>
+        <li><b>Square:</b> Odd harmonics (1/n). Hollow, woody, clarinet-like. The classic 8-bit sound.</li>
+        <li><b>Pulse</b> (square with Width away from 50%): A narrow pulse sounds thin and nasal. At 25%, every 4th harmonic is missing.</li>
+        <li><b>Saw:</b> All harmonics (1/n). Bright and buzzy. Many brass, string and bass sounds start here.</li>
+        <li><b>Noise:</b> All frequencies, no pitch. Hats, snares, wind, breath, explosions.</li>
+      </ul>
+    </div>
+
+    <div class="guide-col">
+      <h3>Envelope &amp; movement</h3>
+      <ul>
+        <li><b>Attack:</b> How fast a sound starts. A short attack sounds percussive and "punchy". A slow attack (Taper: Fade in) swells like a pad.</li>
+        <li><b>Decay:</b> How fast it dies. Fast = "plucky" or "tight". Slow = "ringing". Use Taper: Fade out and Curve.</li>
+        <li><b>Pitch drop</b> at the start gives weight: kicks, toms, "pew" lasers. Use Glide below 0.</li>
+        <li><b>Pitch rise</b> gives lift: bubbles, jumps, risers. Use Glide above 0.</li>
+        <li><b>Filtering:</b> Fewer high harmonics = darker, warmer, rounder. Smooth is a low-pass filter on the wave.</li>
+        <li><b>Clicks</b> come from jumps in the wave. Start and end stamps near zero, or fade the edges.</li>
+      </ul>
+    </div>
+
+    <div class="guide-col">
+      <h3>Pitch &amp; layering math</h3>
+      <ul>
+        <li><b>Loop pitch</b> = 44100 ÷ loop length in samples × cycles in the loop. 16 cycles in 2048 samples ≈ 345 Hz.</li>
+        <li><b>Harmonics:</b> Add the same shape at 2× the cycles (an octave up), 3× (an octave and a fifth), 4×, 5×. Lower amplitude for higher ones. This is additive synthesis.</li>
+        <li><b>Ring mod</b> (Multiply blend) gives the sum and difference of the two frequencies. Whole-number ratios sound musical; other ratios sound metallic.</li>
+        <li><b>Beats:</b> Two tones a few Hz apart pulse at the difference in Hz.</li>
+        <li><b>Export</b> saves the wave only. The Pitch slider and Pitch LFO change playback, not the WAV.</li>
+      </ul>
+    </div>
+    <div class="guide-col full">
+      <h3>Character words</h3>
+      <table class="guide-table">
+        <tr><th>Word</th><th>What makes it</th><th>Try here</th></tr>
+        <tr><td>Bubbly</td><td>Short sine with a fast upward pitch sweep</td><td>Bubble generator, or Sine + Glide +12 to +24 + Fade out</td></tr>
+        <tr><td>Rubbery / boingy</td><td>Pitch that wobbles, then settles</td><td>Boing generator; Pitch LFO on playback</td></tr>
+        <tr><td>Metallic</td><td>Inharmonic partials (not whole-number multiples)</td><td>Multiply blend with a non-integer cycle ratio (e.g. 16 × 23); Metal clank</td></tr>
+        <tr><td>Bell-like / glassy</td><td>Inharmonic partials with a long, smooth decay</td><td>FM bell; Add high sines at odd ratios, long Fade out</td></tr>
+        <tr><td>Hollow / woody</td><td>Odd harmonics only</td><td>Square or Triangle</td></tr>
+        <tr><td>Buzzy / bright</td><td>Many strong high harmonics</td><td>Saw, narrow pulse</td></tr>
+        <tr><td>Warm / dark</td><td>High harmonics removed</td><td>Smooth a saw or square</td></tr>
+        <tr><td>Punchy</td><td>Fast attack, short transient, quick pitch drop</td><td>Kick; Glide −24 with Fade out</td></tr>
+        <tr><td>Plucky</td><td>Instant attack, fast decay, gets darker as it dies</td><td>Pluck, Filter bass</td></tr>
+        <tr><td>Gritty / crunchy</td><td>Clipping and noise add harsh harmonics</td><td>Add stamps until the wave clips; layer a little Noise</td></tr>
+        <tr><td>Breathy / airy</td><td>Noise mixed under a tone</td><td>Add Noise at 5–15% Fill amp</td></tr>
+        <tr><td>Wobbly / detuned</td><td>Two close pitches beat against each other</td><td>Add 32 and 33 cycles: they pulse once per buffer</td></tr>
+      </table>
+    </div>
+
+  </div>
+</details>
+
+<details class="panel">
+  <summary>Quick start &amp; shortcuts</summary>
+  <div class="guide-content">
+    <div class="guide-col">
+      <h3>Playback</h3>
+      <ul>
+        <li><b>Seamless loop:</b> Loops the loop region with no gap. The status bar shows the pitch of that loop.</li>
+        <li><b>Retrigger:</b> Plays the full buffer again at a fixed interval. Pitch does not change the interval.</li>
+        <li><b>Edits are live:</b> Retrigger hits use the current wave. A seamless loop restarts at its position after each edit.</li>
+        <li>Double-click a slider to reset it.</li>
+      </ul>
+    </div>
+    <div class="guide-col">
+      <h3>Navigation &amp; editing</h3>
+      <ul>
+        <li><b>Wheel:</b> Zoom at the cursor. <b>Shift+wheel</b> or a horizontal swipe pans.</li>
+        <li><b>Right or middle drag:</b> Pan with any tool.</li>
+        <li><b>Select tool:</b> Drag to set the edit target. Edit buttons, Fill, Generate and Export then use only that region. <code>Esc</code> clears it.</li>
+        <li><b>Brush size</b> is in screen pixels, so it follows the zoom.</li>
+        <li><b>Stamp:</b> Drag across the canvas. The drag height sets the amplitude; drag below the center to invert.</li>
+        <li><b>Width</b> sets the pulse width of square and skews the other shapes. <b>Taper</b> shapes the stamp's own volume, so with <b>Add</b> the wave below stays as it is.</li>
+      </ul>
+    </div>
+    <div class="guide-col">
+      <h3>Shortcuts</h3>
+      <ul>
+        <li><code>Space</code> play / stop</li>
+        <li><code>Ctrl+Z</code> undo, <code>Ctrl+Shift+Z</code> or <code>Ctrl+Y</code> redo</li>
+        <li><code>F</code> freehand, <code>S</code> smooth, <code>E</code> erase, <code>M</code> select, <code>L</code> loop, <code>H</code> pan, <code>T</code> stamp</li>
+        <li><code>0</code> show all, <code>Esc</code> clear selection</li>
+      </ul>
+    </div>
+  </div>
+</details>
+
+
+</body>
+</html>
