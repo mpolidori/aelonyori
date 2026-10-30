@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
     <title>aelonyori</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <style>
@@ -12,109 +13,458 @@
             box-sizing: border-box;
         }
 
+        :root {
+            --bg: #000000;
+            --fg: #ffffff;
+
+            /* EP cover palette (near-black tones are covered by the background itself) */
+            --ep-gold: #e0bd71;   /* avg of #f1d58f, #cea452 */
+            --ep-amber: #b27140;  /* avg of #b67054, #ae722b */
+            --ep-red: #9c4142;    /* brightest of #9c4142, #5e2e2d */
+            --ep-violet: #502e78; /* brightest of #502e78, #291845, #120b27 */
+            --ep-green: #67913d;  /* brightest of #67913d, #2d5128 */
+
+            --drift-duration: 14s;
+        }
+
         html,
         body {
             height: 100%;
-            background-color: #ffffff;
+            background-color: var(--bg);
+            color: var(--fg);
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        body {
+            font-family: sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Form controls do not inherit the page font by default */
+        button {
+            font: inherit;
+        }
+
+        /* --shift moves the gradient; --veil fades the white cover over it */
+        @property --shift {
+            syntax: '<number>';
+            inherits: true;
+            initial-value: 0;
+        }
+
+        @property --veil {
+            syntax: '<number>';
+            inherits: false;
+            initial-value: 1;
+        }
+
+        @keyframes drift {
+            from { --shift: 0; }
+            to { --shift: 1; }
+        }
+
+        .defs {
+            position: absolute;
             overflow: hidden;
         }
 
-        @property --base-hue {
-            syntax: '<number>';
-            inherits: true;
-            initial-value: 38;
-        }
-
-        @keyframes rainbow-wave {
-            from { --base-hue: 38; }
-            to { --base-hue: 398; }
-        }
-
         .logo {
-            --base-light: 95%;
-            --base-chroma: 0.4;
-            --base-hue: 38;
-            --hue-step: 15;
-
-            font-family: sans-serif;
             font-weight: 900;
             font-synthesis: none;
             font-size: clamp(3rem, 15vw, 8rem);
             text-transform: lowercase;
-            color: #000000;
             cursor: default;
             user-select: none;
+            -webkit-user-select: none;
             display: flex;
 
             position: absolute;
             left: 50%;
             top: 50vh;
             transform: translate(-50%, -50%);
-            animation: rainbow-wave 90s linear infinite;
+            animation: drift var(--drift-duration) linear infinite;
+            transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
 
+        /* Center the word in the space above the open sheet */
+        .sheet-open .logo {
+            transform: translate(-50%, calc(-50% - var(--sheet-h, 0px) / 2));
+        }
+
+        /*
+         * Each letter paints one shared gradient (two word-widths per cycle),
+         * offset by the letter's position so the gradient spans the whole word.
+         * The white "veil" is a top background layer, not a second copy of the
+         * glyph, so the edges stay clean in every state.
+         */
         .logo .letter {
-            display: grid;
-            line-height: 1;
-            color: #000000;
-            position: relative;
-            isolation: isolate;
-            z-index: 0;
-            transition: color 0.12s ease;
-        }
+            --tile: calc(var(--word-w, 6em) * 2);
+            --veil: 1;
 
-        .logo .letter::before {
-            content: attr(data-letter);
-            position: absolute;
-            inset: 0;
-            color: #000000;
-            opacity: 0;
-            pointer-events: none;
-            z-index: -1;
-            transition: opacity 0.5s ease;
+            display: block;
+            line-height: 1;
+            padding: 0.25em 0.12em;
+            margin: -0.25em -0.12em;
+            color: transparent;
+
+            background-image:
+                linear-gradient(rgb(255 255 255 / var(--veil)), rgb(255 255 255 / var(--veil))),
+                linear-gradient(90deg, var(--ep-gold), var(--ep-amber), var(--ep-red), var(--ep-violet), var(--ep-green), var(--ep-gold));
+            background-image:
+                linear-gradient(rgb(255 255 255 / var(--veil)), rgb(255 255 255 / var(--veil))),
+                linear-gradient(90deg in oklab, var(--ep-gold), var(--ep-amber), var(--ep-red), var(--ep-violet), var(--ep-green), var(--ep-gold));
+            background-size: 100% 100%, var(--tile) 100%;
+            background-repeat: no-repeat, repeat-x;
+            background-position: 0 0, calc(var(--shift) * var(--tile) - var(--x, 0px)) 0;
+            -webkit-background-clip: text;
+            background-clip: text;
+
+            transition: --veil 0.9s ease;
         }
 
         .logo .letter:hover {
-            color: var(--accent);
-        }
-
-        .logo .letter:hover::before {
-            opacity: 1;
+            --veil: 0;
+            transition-duration: 0.06s;
+            transition-timing-function: ease-out;
         }
 
         /* Prevent :hover styles from sticking after tap on touch devices */
         @media (hover: none) {
             .logo .letter:hover {
-                color: #000000;
-            }
-
-            .logo .letter:hover::before {
-                opacity: 0;
+                --veil: 1;
             }
         }
 
-        .logo .letter:nth-child(1) { --accent: oklch(var(--base-light) var(--base-chroma) calc(var(--base-hue) + (var(--hue-step) * 0))); }
-        .logo .letter:nth-child(2) { --accent: oklch(var(--base-light) var(--base-chroma) calc(var(--base-hue) + (var(--hue-step) * 1))); }
-        .logo .letter:nth-child(3) { --accent: oklch(var(--base-light) var(--base-chroma) calc(var(--base-hue) + (var(--hue-step) * 2))); }
-        .logo .letter:nth-child(4) { --accent: oklch(var(--base-light) var(--base-chroma) calc(var(--base-hue) + (var(--hue-step) * 3))); }
-        .logo .letter:nth-child(5) { --accent: oklch(var(--base-light) var(--base-chroma) calc(var(--base-hue) + (var(--hue-step) * 4))); }
-        .logo .letter:nth-child(6) { --accent: oklch(var(--base-light) var(--base-chroma) calc(var(--base-hue) + (var(--hue-step) * 5))); }
-        .logo .letter:nth-child(7) { --accent: oklch(var(--base-light) var(--base-chroma) calc(var(--base-hue) + (var(--hue-step) * 6))); }
-        .logo .letter:nth-child(8) { --accent: oklch(var(--base-light) var(--base-chroma) calc(var(--base-hue) + (var(--hue-step) * 7))); }
-        .logo .letter:nth-child(9) { --accent: oklch(var(--base-light) var(--base-chroma) calc(var(--base-hue) + (var(--hue-step) * 8))); }
+        /* Reveal the whole word, letter by letter, while the links sheet is open */
+        .sheet-open .logo .letter {
+            --veil: 0;
+            transition: --veil 0.7s ease-out calc(var(--i, 0) * 45ms);
+        }
+
+        /* Links sheet */
+        .sheet-toggle {
+            position: fixed;
+            left: 50%;
+            bottom: calc(env(safe-area-inset-bottom) + 12px);
+            transform: translateX(-50%);
+            width: 56px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border: 0;
+            border-radius: 22px;
+            background: none;
+            color: var(--fg);
+            opacity: 0.35;
+            cursor: pointer;
+            transition: opacity 0.3s ease;
+        }
+
+        .sheet-toggle:hover,
+        .sheet-toggle:focus-visible {
+            opacity: 0.85;
+        }
+
+        .sheet-toggle:focus-visible {
+            outline: 1px solid rgb(255 255 255 / 0.5);
+            outline-offset: 2px;
+        }
+
+        .sheet-toggle svg {
+            width: 28px;
+            height: 28px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            animation: nudge 2.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes nudge {
+            from { transform: translateY(2px); }
+            to { transform: translateY(-3px); }
+        }
+
+        .sheet-open .sheet-toggle {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgb(0 0 0 / 0.15);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .sheet-open .backdrop {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .sheet {
+            position: fixed;
+            left: 50%;
+            bottom: 0;
+            width: min(100%, 360px);
+            padding: 8px 16px calc(env(safe-area-inset-bottom) + 20px);
+            transform: translate(-50%, 100%);
+            background: transparent;
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgb(255 255 255 / 0.07);
+            border-bottom: 0;
+            border-radius: 20px 20px 0 0;
+            transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .sheet-open .sheet {
+            transform: translate(-50%, 0);
+        }
+
+        .sheet-handle {
+            display: block;
+            width: 100%;
+            height: 28px;
+            border: 0;
+            background: none;
+            cursor: pointer;
+        }
+
+        .sheet-handle::before {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 4px;
+            margin: 0 auto;
+            border-radius: 2px;
+            background: rgb(255 255 255 / 0.25);
+        }
+
+        .sheet ul {
+            list-style: none;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .sheet a {
+            display: grid;
+            place-items: center;
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            transition: background-color 0.2s ease;
+        }
+
+        .sheet a svg {
+            width: 28px;
+            height: 28px;
+            opacity: 0.8;
+            transition: opacity 0.2s ease;
+        }
+
+        /* Icon shape is a mask over the moving gradient, with a white veil on top */
+        .sheet a .icon-gradient {
+            fill: url(#ep-gradient);
+        }
+
+        .sheet a .icon-veil {
+            fill: var(--fg);
+            transition: opacity 0.9s ease;
+        }
+
+        .sheet a:hover,
+        .sheet a:focus-visible {
+            background-color: rgb(255 255 255 / 0.06);
+            outline: none;
+        }
+
+        .sheet a:hover svg,
+        .sheet a:focus-visible svg {
+            opacity: 1;
+        }
+
+        .sheet a:hover .icon-veil,
+        .sheet a:focus-visible .icon-veil {
+            opacity: 0;
+            transition-duration: 0.06s;
+            transition-timing-function: ease-out;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .logo,
+            .sheet-toggle svg {
+                animation: none;
+            }
+
+            .logo,
+            .sheet,
+            .backdrop {
+                transition: none;
+            }
+        }
     </style>
 </head>
 <body>
+    <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <linearGradient id="ep-gradient" x1="0" x2="3" y1="0" y2="0" spreadMethod="repeat">
+            <stop offset="0" style="stop-color: var(--ep-gold)"/>
+            <stop offset="0.2" style="stop-color: var(--ep-amber)"/>
+            <stop offset="0.4" style="stop-color: var(--ep-red)"/>
+            <stop offset="0.6" style="stop-color: var(--ep-violet)"/>
+            <stop offset="0.8" style="stop-color: var(--ep-green)"/>
+            <stop offset="1" style="stop-color: var(--ep-gold)"/>
+            <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="3 0" dur="21s" repeatCount="indefinite"/>
+        </linearGradient>
+    </svg>
+
     <h1 class="logo" aria-label="aelonyori">
-        <span class="letter" data-letter="a" aria-hidden="true">a</span>
-        <span class="letter" data-letter="e" aria-hidden="true">e</span>
-        <span class="letter" data-letter="l" aria-hidden="true">l</span>
-        <span class="letter" data-letter="o" aria-hidden="true">o</span>
-        <span class="letter" data-letter="n" aria-hidden="true">n</span>
-        <span class="letter" data-letter="y" aria-hidden="true">y</span>
-        <span class="letter" data-letter="o" aria-hidden="true">o</span>
-        <span class="letter" data-letter="r" aria-hidden="true">r</span>
-        <span class="letter" data-letter="i" aria-hidden="true">i</span>
+        <span class="letter" aria-hidden="true">a</span>
+        <span class="letter" aria-hidden="true">e</span>
+        <span class="letter" aria-hidden="true">l</span>
+        <span class="letter" aria-hidden="true">o</span>
+        <span class="letter" aria-hidden="true">n</span>
+        <span class="letter" aria-hidden="true">y</span>
+        <span class="letter" aria-hidden="true">o</span>
+        <span class="letter" aria-hidden="true">r</span>
+        <span class="letter" aria-hidden="true">i</span>
     </h1>
+
+    <button class="sheet-toggle" type="button" aria-controls="links" aria-expanded="false" aria-label="Show streaming links">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+    </button>
+
+    <div class="backdrop"></div>
+
+    <section class="sheet" id="links" aria-label="Streaming links" inert>
+        <button class="sheet-handle" type="button" aria-label="Close streaming links"></button>
+        <ul>
+            <li>
+                <a href="https://open.spotify.com/artist/2uFyvs6X058YrIIcoPRjLO" target="_blank" rel="noopener noreferrer" aria-label="Spotify" title="Spotify">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><mask id="icon-spotify"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z" fill="#fff"/></mask><g mask="url(#icon-spotify)"><rect class="icon-gradient" width="24" height="24"/><rect class="icon-veil" width="24" height="24"/></g></svg>
+                </a>
+            </li>
+            <li>
+                <a href="https://music.apple.com/us/artist/aelonyori/6826737833" target="_blank" rel="noopener noreferrer" aria-label="Apple Music" title="Apple Music">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><mask id="icon-applemusic"><path d="M23.994 6.124a9.23 9.23 0 00-.24-2.19c-.317-1.31-1.062-2.31-2.18-3.043a5.022 5.022 0 00-1.877-.726 10.496 10.496 0 00-1.564-.15c-.04-.003-.083-.01-.124-.013H5.986c-.152.01-.303.017-.455.026-.747.043-1.49.123-2.193.4-1.336.53-2.3 1.452-2.865 2.78-.192.448-.292.925-.363 1.408-.056.392-.088.785-.1 1.18 0 .032-.007.062-.01.093v12.223c.01.14.017.283.027.424.05.815.154 1.624.497 2.373.65 1.42 1.738 2.353 3.234 2.801.42.127.856.187 1.293.228.555.053 1.11.06 1.667.06h11.03a12.5 12.5 0 001.57-.1c.822-.106 1.596-.35 2.295-.81a5.046 5.046 0 001.88-2.207c.186-.42.293-.87.37-1.324.113-.675.138-1.358.137-2.04-.002-3.8 0-7.595-.003-11.393zm-6.423 3.99v5.712c0 .417-.058.827-.244 1.206-.29.59-.76.962-1.388 1.14-.35.1-.706.157-1.07.173-.95.045-1.773-.6-1.943-1.536a1.88 1.88 0 011.038-2.022c.323-.16.67-.25 1.018-.324.378-.082.758-.153 1.134-.24.274-.063.457-.23.51-.516a.904.904 0 00.02-.193c0-1.815 0-3.63-.002-5.443a.725.725 0 00-.026-.185c-.04-.15-.15-.243-.304-.234-.16.01-.318.035-.475.066-.76.15-1.52.303-2.28.456l-2.325.47-1.374.278c-.016.003-.032.01-.048.013-.277.077-.377.203-.39.49-.002.042 0 .086 0 .13-.002 2.602 0 5.204-.003 7.805 0 .42-.047.836-.215 1.227-.278.64-.77 1.04-1.434 1.233-.35.1-.71.16-1.075.172-.96.036-1.755-.6-1.92-1.544-.14-.812.23-1.685 1.154-2.075.357-.15.73-.232 1.108-.31.287-.06.575-.116.86-.177.383-.083.583-.323.6-.714v-.15c0-2.96 0-5.922.002-8.882 0-.123.013-.25.042-.37.07-.285.273-.448.546-.518.255-.066.515-.112.774-.165.733-.15 1.466-.296 2.2-.444l2.27-.46c.67-.134 1.34-.27 2.01-.403.22-.043.442-.088.663-.106.31-.025.523.17.554.482.008.073.012.148.012.223.002 1.91.002 3.822 0 5.732z" fill="#fff"/></mask><g mask="url(#icon-applemusic)"><rect class="icon-gradient" width="24" height="24"/><rect class="icon-veil" width="24" height="24"/></g></svg>
+                </a>
+            </li>
+            <li>
+                <a href="https://music.youtube.com/@aelonyori" target="_blank" rel="noopener noreferrer" aria-label="YouTube Music" title="YouTube Music">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><mask id="icon-youtubemusic"><path d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.332c-3.432 0-6.228 2.796-6.228 6.228S8.568 18.228 12 18.228s6.228-2.796 6.228-6.228S15.432 5.772 12 5.772zM9.684 15.54V8.46L15.816 12l-6.132 3.54z" fill="#fff"/></mask><g mask="url(#icon-youtubemusic)"><rect class="icon-gradient" width="24" height="24"/><rect class="icon-veil" width="24" height="24"/></g></svg>
+                </a>
+            </li>
+            <li>
+                <a href="https://www.youtube.com/@aelonyori" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><mask id="icon-youtube"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="#fff"/></mask><g mask="url(#icon-youtube)"><rect class="icon-gradient" width="24" height="24"/><rect class="icon-veil" width="24" height="24"/></g></svg>
+                </a>
+            </li>
+        </ul>
+    </section>
+
+    <script>
+        (() => {
+            // Gradient spans the word: give each letter its offset inside the word
+            const logo = document.querySelector('.logo');
+            const letters = logo.querySelectorAll('.letter');
+
+            const measure = () => {
+                logo.style.setProperty('--word-w', `${logo.offsetWidth}px`);
+                letters.forEach((letter, i) => {
+                    letter.style.setProperty('--i', i);
+                    letter.style.setProperty('--x', `${letter.offsetLeft}px`);
+                });
+            };
+
+            measure();
+            new ResizeObserver(measure).observe(logo);
+            document.fonts?.ready.then(measure);
+
+            // SMIL ignores CSS, so stop the icon gradient here for reduced motion
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.querySelector('#ep-gradient animateTransform').remove();
+            }
+
+            // Links sheet
+            const body = document.body;
+            const sheet = document.getElementById('links');
+            const toggle = document.querySelector('.sheet-toggle');
+            const backdrop = document.querySelector('.backdrop');
+            const handle = sheet.querySelector('.sheet-handle');
+            let isOpen = false;
+
+            new ResizeObserver(() => {
+                body.style.setProperty('--sheet-h', `${sheet.offsetHeight}px`);
+            }).observe(sheet);
+
+            const setOpen = (next) => {
+                if (next === isOpen) return;
+                isOpen = next;
+                body.classList.toggle('sheet-open', isOpen);
+                toggle.setAttribute('aria-expanded', String(isOpen));
+                if (isOpen) {
+                    sheet.inert = false;
+                    sheet.querySelector('a').focus({ preventScroll: true });
+                } else {
+                    const hadFocus = sheet.contains(document.activeElement);
+                    sheet.inert = true;
+                    if (hadFocus) toggle.focus({ preventScroll: true });
+                }
+            };
+
+            toggle.addEventListener('click', () => setOpen(true));
+            backdrop.addEventListener('click', () => setOpen(false));
+            handle.addEventListener('click', () => setOpen(false));
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowUp') setOpen(true);
+                if (e.key === 'ArrowDown' || e.key === 'Escape') setOpen(false);
+            });
+
+            // Swipe up anywhere opens, swipe down closes
+            let startX = 0;
+            let startY = null;
+
+            window.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) {
+                    startY = null;
+                    return;
+                }
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+            }, { passive: true });
+
+            // Block pull-to-refresh and page bounce
+            window.addEventListener('touchmove', (e) => {
+                if (startY !== null) e.preventDefault();
+            }, { passive: false });
+
+            window.addEventListener('touchend', (e) => {
+                if (startY === null) return;
+                const t = e.changedTouches[0];
+                const dx = t.clientX - startX;
+                const dy = t.clientY - startY;
+                startY = null;
+                if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+                    setOpen(dy < 0);
+                }
+            });
+
+            // Scroll or trackpad swipe does the same on desktop
+            let wheelLockUntil = 0;
+
+            window.addEventListener('wheel', (e) => {
+                const now = performance.now();
+                if (now < wheelLockUntil || Math.abs(e.deltaY) < 8) return;
+                wheelLockUntil = now + 500;
+                setOpen(e.deltaY > 0);
+            }, { passive: true });
+        })();
+    </script>
 </body>
 </html>
