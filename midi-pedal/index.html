@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pedalboard MIDI Integration Manual</title>
+<style>
+  :root {
+    --bg: #111418; --panel: #181c22; --panel2: #1f242c; --text: #dfe3e8; --muted: #9aa4b1;
+    --accent: #7cc4ff; --border: #2d343e; --code: #0c0f12;
+    --ok: #6fd08c; --chg: #ffb454; --unv: #ff7b7b;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 24px 28px 80px; }
+  h1, h2, h3 { line-height: 1.25; scroll-margin-top: 16px; }
+  h1 { font-size: 1.8rem; border-bottom: 2px solid var(--border); padding-bottom: .4em; }
+  h2 { font-size: 1.4rem; margin-top: 2.2em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  h3 { font-size: 1.15rem; margin-top: 1.6em; color: var(--accent); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  p, li { max-width: 110ch; }
+  hr { border: 0; border-top: 1px dashed var(--border); margin: 2.5em 0; }
+  code { font: .9em/1.4 ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    background: var(--panel2); padding: .1em .35em; border-radius: 4px; }
+  pre { background: var(--code); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; }
+  pre code { background: none; padding: 0; font-size: .85rem; white-space: pre; }
+  blockquote { margin: 1.2em 0; padding: .6em 1em; background: var(--panel);
+    border-left: 4px solid var(--chg); border-radius: 0 6px 6px 0; }
+  .table-wrap { max-height: 80vh; overflow: auto; border: 1px solid var(--border);
+    border-radius: 8px; margin: 1em 0; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .9rem; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; text-align: left; }
+  th { position: sticky; top: 0; z-index: 1; background: var(--panel2); color: #fff;
+    font-weight: 600; border-bottom: 2px solid var(--accent); white-space: nowrap; }
+  tbody tr:nth-child(even) td { background: var(--panel); }
+  tbody tr:hover td { background: #232a34; }
+  .tag { font-weight: 700; font-size: .8em; padding: 0 .3em; border-radius: 3px; white-space: nowrap; }
+  .tag-ok { color: var(--ok); } .tag-chg { color: var(--chg); } .tag-unv { color: var(--unv); }
+  .src-note { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--border);
+    margin-top: 3em; padding-top: 1em; }
+  #toTop { position: fixed; right: 18px; bottom: 18px; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: .85rem; }
+  @media print {
+    body { background: #fff; color: #000; }
+    .table-wrap { max-height: none; overflow: visible; }
+    th { position: static; background: #eee; color: #000; }
+    #toTop { display: none; }
+  }
+</style>
+</head>
+<body>
+<main id="content"><p>Loading manual…</p></main>
+<a id="toTop" href="#">▲ Top</a>
+<script id="md-source" type="text/markdown"># Pedalboard MIDI Integration Manual: M-VAVE Chocolate Plus + Line 6 DL4 MkII + Boss RC-5
+
+Version 1 (2026-12-04). Scope: connection, settings, sync and MIDI control between these three units only.
+
+## How to read this manual
+
+Each statement has a source link at the point of use. Status tags:
+
+- **[OK]**: the manual supports the value or behavior.
+- **[CHANGED]**: the requested value conflicts with the manual. This manual uses the value from the manual.
+- **[UNVERIFIED]**: no manual or vendor document states it. Test it on your unit before a show.
+
+Sources used (all opened and checked on 2026-12-04):
+
+| Key | Document | Notes |
+|-----|----------|-------|
+| DL4 | [Line 6 DL4 MkII Owner's Manual, Rev F, firmware v1.10][dl4] | Official Line 6 download. Page numbers are the printed numbers. |
+| DL4-C | DL4 MkII Owner's Manual, Rev C, firmware 1.01 (local copy `/home/p/Documents/DL4 MkII.pdf`) | Older revision. Used only to show the CC 4 change. |
+| RC5 | [Boss RC-5 Reference Manual (eng02)][rc5] | Official Roland/Boss download. |
+| RC5-FW | [RC-5 System Program Ver.1.10 update history][rc5fw] | Official Boss support page. |
+| TRS | [Roland: BMIDI/BCC TRS MIDI specification][trs] | Official Roland support article. |
+| MV | [M-VAVE Chocolate Plus User Manual][mv] | Official M-VAVE file, linked from the M-VAVE product page. It is short (7 pages). |
+| MV-FW | [Chocolate Plus firmware release notes][mvfw] | Official M-VAVE firmware notes (V10–V12). |
+| MV-DL | [M-VAVE downloads page][mvdl] | Lists CubeSuite and SincoOTA for Chocolate Plus. |
+
+> **Firmware warning.** The DL4 CC 4 values changed between manual revisions. Rev F (firmware v1.10): `0–63` bypasses, `64–127` enables ([DL4 p. 52][dl4]). Rev C (firmware 1.01): `0–63` enables, `64–127` bypasses (DL4-C p. 52). Update the DL4 to v1.10 before you use this map, or invert Bank 2 Switch D.
+
+## Table of Contents
+
+1. [System Architecture and Signal Flow](#1-system-architecture-and-signal-flow)
+2. [Global Device Configuration Checklists](#2-global-device-configuration-checklists)
+3. [Deep-Dive Interaction Mechanics](#3-deep-dive-interaction-mechanics)
+4. [Troubleshooting and Edge Cases](#4-troubleshooting-and-edge-cases)
+5. [Conflicts Between the Requested Map and the Manuals](#5-conflicts-between-the-requested-map-and-the-manuals)
+6. [Appendix: Unified Master MIDI Control Reference Table](#6-appendix-unified-master-midi-control-reference-table)
+
+---
+
+## 1. System Architecture and Signal Flow
+
+### 1.1 MIDI routing
+
+```
+ M-VAVE Chocolate Plus  (power switch at "H")
+   | (13) MIDI host port (USB-A)
+   |  connection method to 5-pin DIN: see 1.3  [UNVERIFIED]
+   v
+ Line 6 DL4 MkII   MIDI IN (5-pin DIN)      responds to Ch 1
+   | MIDI OUT/THRU (5-pin DIN)              Global "MIDI THRU" = On
+   |  Boss BMIDI-5-35 (5-pin DIN male -> 3.5 mm TRS, Type A)
+   v
+ Boss RC-5         MIDI IN (3.5 mm TRS)     RX CTL CH = 2, OMNI = OFF
+   | MIDI OUT (3.5 mm TRS)                  not connected
+   x
+```
+
+- The DL4 has 5-pin MIDI IN and OUT/THRU ([DL4 p. 54][dl4]).
+- With MIDI THRU On, the DL4 sends incoming MIDI out of MIDI OUT/THRU and USB ([DL4 p. 47][dl4]).
+- The DL4 does not transmit MIDI for its own actions ([DL4 p. 49][dl4]). Thus the DL4 cannot start a MIDI loop.
+- The RC-5 MIDI IN and OUT jacks need TRS/MIDI cables (BMIDI-5-35) ([RC5 p. 3, p. 17][rc5]).
+- The RC-5 MIDI OUT stays unconnected. Nothing can feed back into the chain. Thus no MIDI loop is possible.
+
+### 1.2 Audio routing
+
+```
+ Guitar -> DL4 INPUT L/MONO -> DL4 OUTPUT L/MONO -> RC-5 INPUT A (MONO) -> RC-5 OUTPUT A (MONO) -> Amp
+                               (optional stereo:  DL4 OUTPUT RIGHT -> RC-5 INPUT B,  RC-5 OUTPUT B -> 2nd amp)
+```
+
+- DL4 audio jacks: 2 x 1/4" inputs and 2 x 1/4" outputs ([DL4 p. 54][dl4]).
+- RC-5: use INPUT A (MONO) for a mono source; use A and B for a stereo effects unit ([RC5 p. 2][rc5]).
+- The RC-5 OUTPUT A (MONO) jack is also the power switch. A plug in OUTPUT A turns the unit on ([RC5 p. 2][rc5]).
+- Inside the DL4, the "Looper Pre/Post Position" global setting sets where the DL4 looper sits (see 2.3 and 3.1).
+
+### 1.3 Ports, cables and polarity
+
+| Link | From | To | Cable / adapter | Status |
+|------|------|----|-----------------|--------|
+| MIDI 1 | Chocolate Plus port (13) "Midi host" (USB-A) | DL4 MIDI IN (5-pin DIN) | The MV manual says the host port connects "standard five core midi interface devices or USB MIDI interface devices". It sends you to a QR code for the method ([MV p. 2][mv]). I do not know the exact adapter. | [UNVERIFIED] |
+| MIDI 2 | DL4 MIDI OUT/THRU (5-pin DIN) | RC-5 MIDI IN (3.5 mm TRS) | Boss BMIDI-5-35 ([RC5 p. 3][rc5]). The BMIDI series is TRS MIDI Type A ([TRS][trs]). | [OK] |
+| Audio 1 | DL4 OUTPUT L/MONO | RC-5 INPUT A (MONO) | 1/4" TS instrument cable | [OK] |
+| Power DL4 | PSU | DL4 | 9 VDC, 500 mA, center pin negative, 2.1 mm ([DL4 p. 54][dl4]) | [OK] |
+
+Chocolate Plus port modes, from the power switch ([MV p. 2][mv]):
+
+- **U**: the Type-C port (8) is a USB MIDI interface. The host port is not active.
+- **H**: the Type-C port only supplies power. The host port (13) controls other effects units.
+- Use **H** for this rig.
+
+Chocolate Plus wireless (BLE): the device name is `footctrlplus`. Hold B and C for 3 seconds to turn wireless on or off ([MV p. 3][mv]).
+
+TRS polarity notes:
+
+- RC-5 side: Type A, through the BMIDI-5-35 ([TRS][trs]). Do not use a Type B adapter on the RC-5.
+- Chocolate Plus "Pedal jack" (12): the official manual names it "Pedal jack" only ([MV p. 2][mv]). It does not say the jack sends TRS MIDI, or which type. **[UNVERIFIED]** Speculation: CubeSuite may offer a TRS MIDI mode for this jack. If you use it, test Type A first, then Type B.
+- The DL4 EXP PEDAL - FS 5/6 jack is TRS, but it is for an expression pedal or footswitches, not MIDI ([DL4 p. 14][dl4]).
+
+---
+
+## 2. Global Device Configuration Checklists
+
+### 2.1 M-VAVE Chocolate Plus (CubeSuite)
+
+Software: CubeSuite (mobile and PC) and SincoOTA (firmware updates) support Chocolate Plus ([MV-DL][mvdl]). Latest listed firmware: V12, 2025-06-18 ([MV-FW][mvfw]).
+
+| Item | Setting | Status |
+|------|---------|--------|
+| Firmware | V11 or later. V11 changed the "first few PC codes and CC codes" to send on press down. V11 also mixed "advanced customization 1 and 2" and added "multiple pressing modes" ([MV-FW][mvfw]). | [OK] |
+| Mode | Advanced custom mode with switchable banks ([MV p. 1][mv]). | [OK] |
+| Number of banks | 5 banks. I do not know the maximum bank count. | [UNVERIFIED] |
+| Bank switching | I do not know how the Chocolate Plus changes banks. Combination E = A+B and F = C+D exist ([MV p. 2][mv]). Speculation: E and F change banks. | [UNVERIFIED] |
+| Message on bank change | Firmware V10 added "the code sending switch when switching banks" ([MV-FW][mvfw]). Set it so that a bank change sends no message. Otherwise a bank change can send a PC or CC to the DL4 or RC-5. | [OK] (feature exists); exact menu [UNVERIFIED] |
+| MIDI channel per switch | Ch 1 for DL4 switches, Ch 2 for RC-5 switches. | [UNVERIFIED] menu names |
+| Step modes | This manual uses the names `Momentary (Press Down)`, `Toggle (Step 1/2)`, `Single Step (3-step cycle)` and `Press & Long Press`. The official manual does not list mode names. Match each one to the nearest CubeSuite option. | [UNVERIFIED] |
+| Double-tap actions | Do not use them. Each transport press must fire on press down. | Design rule |
+| Long press | Use only for destructive actions (track clear, loop clear). | Design rule |
+
+### 2.2 Boss RC-5
+
+All settings below are in SETUP. Memory settings (MEMORY > LOOP) are per memory. Save each memory with WRITE ([RC5 p. 7][rc5]).
+
+| Item | Menu path | Value | Why | Source |
+|------|-----------|-------|-----|--------|
+| MIDI receive channel | SETUP > MIDI > RX CTL CH | 2 | Channel 2 is the RC-5 channel. | [RC5 p. 15][rc5] |
+| OMNI | SETUP > MIDI > OMNI | OFF | With ON, the RC-5 receives all channels, including the DL4 messages on Ch 1. | [RC5 p. 15][rc5] |
+| Clock sync | SETUP > MIDI > SYNC CLOCK | INTERNAL | INTERNAL stops sync to external clock. AUTO follows MIDI clock when it arrives. | [RC5 p. 15][rc5] |
+| Clock out | SETUP > MIDI > CLOCK OUT | OFF | The RC-5 MIDI OUT is not connected. OFF stops clock output. | [RC5 p. 15][rc5] |
+| Sync start | SETUP > MIDI > SYNC START | OFF | No MIDI Start can start the RC-5. | [RC5 p. 15][rc5] |
+| MIDI THRU | SETUP > MIDI > MIDI THRU | OFF | Nothing is downstream. | [RC5 p. 15][rc5] |
+| Stop mode | MEMORY > LOOP > STOP | IMMEDIATE (or FADE OUT, or LOOP END) | Per memory, not global. FADE TIME sets the fade length. | [RC5 p. 9][rc5] |
+| Start mode | MEMORY > LOOP > START | IMMEDIATE | Playback starts at once. | [RC5 p. 9][rc5] |
+| Pedal function | SETUP > CONTROL > PEDAL FUNC | TRK REC/PLY | Same function as Bank 1 A. The RC-5 pedal stays a backup for record/overdub (see 3.8). | [RC5 p. 13][rc5] |
+| Rec action | MEMORY > LOOP > REC ACTION | REC->DUB | Pedal order: record, overdub, play. | [RC5 p. 9][rc5] |
+| CTL1 FUNC | SETUP > CONTROL > CTL1 FUNC | TRK REC/PLY | Record path for Bank 1 A (see 3.8). CTL1 is the tip of the STOP/MEMORY SHIFT jack ([RC5 p. 4][rc5]). | [RC5 p. 13][rc5] |
+| CTL2 FUNC | SETUP > CONTROL > CTL2 FUNC | Not TRK STOP(TAP, TRK STOP(T/C or TAP TEMPO | These options set tempo by tap. CTL2 is the ring of the jack ([RC5 p. 4][rc5]). | [RC5 p. 13][rc5] |
+
+**CC#80–CC#87 assignment** (SETUP > CONTROL > `CC#80 FUNC` … `CC#87 FUNC`). The RC-5 has exactly 8 MIDI CC slots, controller numbers 80–87 ([RC5 p. 14][rc5]). The manual calls them `CC#80 FUNC`–`CC#87 FUNC`, not `CTL 1`–`CTL 8`.
+
+| Slot | Function to select | Used by | Status |
+|------|--------------------|---------|--------|
+| CC#80 FUNC | TRK PLY/STP ("Switch between play/stop for track") | Bank 1 C tap | [OK] |
+| CC#81 FUNC | OFF | spare | No record/overdub function exists in the CC list. Bank 1 A uses CTL1 (3.8). |
+| CC#82 FUNC | TRK UND/RED ("Undo/redo recording or the most recent overdubbing") | Bank 1 B | [OK] |
+| CC#83 FUNC | OFF | spare | n/a |
+| CC#84 FUNC | TRK CLEAR ("Clear the track") | Bank 1 C hold | [OK] |
+| CC#85 FUNC | TRK REVERSE ("Turn reverse play on/off for track") | Bank 2 A | [OK] |
+| CC#86 FUNC | TRK 1SHOT ("Control 1SHOT of memory/LOOP") | Bank 2 B | [CHANGED] this sets the 1SHOT setting; it is not a stop |
+| CC#87 FUNC | OFF | spare | n/a |
+
+Function names and descriptions are from [RC5 p. 14][rc5]. The CC list shows `TRK REVERSE` two times: once as "Turn reverse play on/off for track" and once as "Control REVERSE of memory/LOOP". I do not know how the RC-5 display tells them apart.
+
+**CC value behavior:** the RC-5 manual does not say which CC values trigger each function. A user report (not Boss) says the RC-5 acts reliably only when it gets `127` on press and then `0` on release ([Elektronauts thread](https://www.elektronauts.com/t/boss-rc5-looper-pedal/139472)). **[UNVERIFIED]** Set each RC-5 switch to send 127 on press and 0 on release, if CubeSuite allows it.
+
+**Not assigned anywhere:** TAP TEMPO, TEMPO UP, TEMPO DOWN, RHYHTM P/S, RHYTHM PLAY, RHYTHM STOP ([RC5 p. 14][rc5]). This follows the "no tempo, no rhythm" rule.
+
+### 2.3 Line 6 DL4 MkII
+
+Global Settings: press and hold ALT/LEGACY, press the TAP footswitch, then release both. Turn the Selector knob to the setting. Press any footswitch to exit; the DL4 keeps the changes ([DL4 p. 43][dl4]).
+
+| Item | Selector position | Value (LED color) | Why | Source |
+|------|-------------------|-------------------|-----|--------|
+| MIDI Channel | SWEEP / MULTI PASS | Channel 1 (red) | Factory default is channel 1. Choices: 1–4, or learn from a PC message. | [DL4 p. 47, p. 49][dl4] |
+| MIDI THRU | ANALOG / ADRIATIC | On (white) | Passes Chocolate Plus messages to the RC-5. | [DL4 p. 47][dl4] |
+| Receive MIDI Clock | ANALOG MOD / ELEPHANT MAN | Off (red) | Off: the DL4 uses only its own tempo. Default is Auto. Incoming clock still goes to THRU. | [DL4 p. 48–49][dl4] |
+| TAP Footswitch Assign | CRISSCROSS / DIGITAL w/MOD | Preset DEF (yellow) | Avoids Tap Tempo (red) and 1 Switch Looper (white). Preset DEF switches banks ABC/DEF. | [DL4 p. 44][dl4] |
+| Looper Pre/Post Position | LOOPER | Pre (red) or Post (white, default) | See 3.1. No MIDI CC exists for it (it is not in the CC tables). | [DL4 p. 20, p. 46, p. 51–53][dl4] |
+| Tempo Preset/Global | VINTAGE DIGITAL / DIGITAL | Global (white) | Tempo does not change when you change presets. | [DL4 p. 44][dl4] |
+| Footswitch 5 / 6 Assign | EUCLIDEAN / ECHO PLATTER, DUAL DELAY / STEREO | Not Tap Tempo, not Looper On/Off | Looper On/Off switches to the Classic Looper. Tap Tempo changes tempo. | [DL4 p. 44–45][dl4] |
+| EXP Pedal - FS 5/6 jack | (Pedal Jack Functionality) | Match your hardware | Options: EXP Pedal Only, Single Footswitch, EXP Pedal + Footswitch, Two Footswitches. | [DL4 p. 45][dl4] |
+
+**Preset Mode lock.** Do not send CC 9. CC 9 turns Classic Looper mode on or off ([DL4 p. 52][dl4]). Also keep the Selector knob off the LOOPER position during play. Turning the Selector to LOOPER enters Classic Looper mode ([DL4 p. 19][dl4]).
+
+**Looper control without Classic Looper mode.** The DL4 responds to the looper CCs "regardless if the device is currently in the Classic Looper mode or not" ([DL4 p. 53][dl4]). The switch LEDs do not show the looper state in that case ([DL4 p. 53][dl4]).
+
+**EXP / FS 5/6 interaction.** CC 3 emulates the expression pedal. You must create the expression assignments first with a pedal or footswitch on the EXP PEDAL jack ([DL4 p. 51][dl4]). This map does not use CC 3.
+
+---
+
+## 3. Deep-Dive Interaction Mechanics
+
+### 3.1 DL4 looper next to the delay/reverb presets
+
+- A, B and C stay on presets. Preset DEF on TAP gives presets D, E, F ([DL4 p. 44][dl4]).
+- MIDI CC 60–66 control the looper in the background ([DL4 p. 53][dl4]).
+- Looper **Pre**: the looper sits before the delay and reverb. You hear the effects on the input and on loop playback, but the loop does not record them ([DL4 p. 20][dl4]).
+- Looper **Post** (default): the looper sits after the delay and reverb. The loop records the effects ([DL4 p. 20][dl4]).
+- With **Pre**, a preset change or a CC 4 bypass also changes the sound of the loop playback. With **Post**, the effects are part of the loop. A later bypass does not remove them from the loop.
+- The RC-5 sits after the DL4. The RC-5 records whatever the DL4 outputs: dry signal, effects, and DL4 loop playback.
+- The Pre/Post setting also changes the mono/stereo loop behavior. With Pre, it follows the DL4 input jacks. With Post, it follows the output jacks ([DL4 p. 46][dl4]).
+- Speculation: for the cleanest RC-5 layers, use Post. Then the DL4 loop and the RC-5 loop carry the same effects.
+
+### 3.2 "Infinite" repeats with CC 13
+
+- CC 13 = Delay Repeats (Feedback), range 0–127 ([DL4 p. 52][dl4]).
+- The manual does not call CC 13 = 127 "infinite". **[UNVERIFIED]**
+- The documented infinite-repeat function is "Squeal". It sets REPEATS to 100% while you hold the switch ([DL4 p. 44][dl4]). Squeal is a footswitch assignment, not a CC.
+- Speculation: CC 13 = 127 equals REPEATS at 100%. Thus it gives the same effect as Squeal.
+- CC 13 = 45 does not restore the preset's saved value. It sets REPEATS to 45/127 (about 35%). Change 45 to match your preset.
+- Trails: set Global "Bypass Trails" = On (white) to let trails decay when you bypass ([DL4 p. 47][dl4]).
+
+### 3.3 "Loop clear" on the DL4 via MIDI
+
+- No CC in the DL4 manual clears the loop ([DL4 p. 53][dl4]).
+- Documented ways to delete a loop: hold the 1 Switch Looper switch while stopped, or power off (internal memory) ([DL4 p. 24][dl4]).
+- Documented: a REC/DUB press while playback is not active "will start recording a new loop and erase whatever was previously recorded" ([DL4 p. 21][dl4]).
+- Requested macro: `CC 60 = 127` then `CC 61 = 0`. **[UNVERIFIED]** Speculation: if playback is stopped, CC 60 = 127 erases the old loop and starts a new recording. CC 61 = 0 then stops it. The result is a very short new loop, not an empty memory.
+- Safer order (Speculation): `CC 61 = 0`, `CC 60 = 127`, `CC 61 = 0`. The first stop makes sure playback is not active.
+- Whether the Chocolate Plus can send 2 or 3 messages on one long press: **[UNVERIFIED]**.
+
+### 3.4 Time subdivisions with CC 12
+
+CC 12 values ([DL4 p. 52][dl4]):
+
+| Value | Note | Value | Note | Value | Note |
+|-------|------|-------|------|-------|------|
+| 0 | 1/8 Triplet | 3 | 1/4 Triplet | 6 | 1/2 Triplet |
+| 1 | 1/8 | 4 | 1/4 | 7 | 1/2 |
+| 2 | 1/8 Dotted | 5 | 1/4 Dotted | 8 | 1/2 Dotted |
+
+- Bank 5 A (Straight): 1 → 4 → 7.
+- Bank 5 B (Dotted): 2 → 5 → 8.
+- Bank 5 C (Triplet): 0 → 3 → 6.
+- CC 12 responds in Preset mode only ([DL4 p. 52][dl4]).
+- CC 12 selects a note value. It does not change the BPM. Thus it does not cause tempo drift.
+
+### 3.5 Reverb/delay routing with CC 19
+
+CC 19: 0 = reverb before delay, 1 = parallel, 2 = reverb after delay. Preset mode only ([DL4 p. 52][dl4]).
+
+### 3.6 Reverb on/off on the DL4
+
+- CC 18 is "Reverb Predelay/Diffusion", 0–127 ([DL4 p. 52][dl4]). It is not a reverb bypass.
+- CC 2 = 15 selects "Reverb Off" ([DL4 p. 51][dl4]).
+- To turn the reverb back on, send CC 2 with a reverb model number 0–14 ([DL4 p. 51][dl4]). The map uses 13 (Hall) as an example. Change it to your preset's reverb.
+
+### 3.7 RC-5 transport over MIDI
+
+- The RC-5 CC list has no record, overdub or stop-only function ([RC5 p. 14][rc5]).
+- Record and overdub are available on the RC-5 pedal and on CTL1/CTL2 (TRK REC/PLY) ([RC5 p. 13][rc5]). Bank 1 A uses CTL1 (3.8).
+- MIDI gives play/stop (CC#80), undo/redo (CC#82), clear (CC#84), reverse (CC#85) and the 1SHOT setting (CC#86).
+- The RC-5 STOP setting (IMMEDIATE, FADE OUT, LOOP END) sets how a stop sounds ([RC5 p. 9][rc5]).
+- With REVERSE ON, you cannot switch to overdub after the recording is done ([RC5 p. 9][rc5]).
+- With 1SHOT ON, a pedal press during playback restarts the track, and overdub is not possible ([RC5 p. 9][rc5]).
+
+### 3.8 RC-5 core transport (Bank 1)
+
+The RC-5 is the main looper. Bank 1 layout:
+
+| Switch | Tap | Hold | How |
+|--------|-----|------|-----|
+| A | Record / Overdub | none | CTL1 = TRK REC/PLY, through a MIDI-to-switch device |
+| B | Undo / Redo | none | MIDI CC 82 → `CC#82 FUNC` = TRK UND/RED |
+| C | Play / Stop | Clear | MIDI CC 80 → `CC#80 FUNC` = TRK PLY/STP; hold: CC 84 → `CC#84 FUNC` = TRK CLEAR |
+| D | empty | empty | No more core functions are left. Bank 2 holds the effects functions. |
+
+**Why Switch A needs CTL1 for overdub.** The RC-5 MIDI CC list has no record or overdub function ([RC5 p. 14][rc5]). I found no separate Roland RC-5 MIDI implementation file.
+
+User report (not Boss): with `CC#80 FUNC` = TRK PLY/STP, repeated CC 80 presses give Record → Playback → Stop. The physical pedal gives Record → Playback → Overdub → Playback ([Morningstar forum](https://forum.morningstar.io/t/rc-5-trk-ply-stp-via-midi-cc-not-cycling-through-overdub-state/12700)). The same thread suggests the CTL port for rec/play/dub. **[UNVERIFIED]** Thus Switch C (CC 80) also starts the first recording on an empty track. It does not give overdub.
+
+- CTL1 FUNC can be TRK REC/PLY: "Switch between record/play/overdubbing for track" ([RC5 p. 13][rc5]).
+- REC ACTION sets the order. REC->PLAY gives record, play, overdub. REC->DUB gives record, overdub, play ([RC5 p. 9][rc5]).
+- For a rec/dub switch, use REC->DUB. Then press 1 records and press 2 overdubs. Press 3 goes to play.
+- With TRK REC/PLY, a long press (2 seconds or more) during playback or overdub runs Undo ([RC5 p. 13][rc5]). Keep Switch A presses short.
+- CTL1 is the tip of the STOP/MEMORY SHIFT jack. CTL2 is the ring ([RC5 p. 4][rc5]).
+- The RC-5 expects a Boss footswitch there (FS-5U, FS-6, FS-7) ([RC5 p. 4][rc5]).
+- A device must turn a Chocolate Plus MIDI message into a momentary switch closure on that tip. I do not know a device with a verified spec for this. **[UNVERIFIED]** Speculation: a MIDI-controlled relay or "MIDI to footswitch" box that emulates a momentary FS-5U works.
+- Speculation: the Chocolate Plus "Pedal jack" (12) cannot do this. The official manual does not say it is an output ([MV p. 2][mv]).
+- Turn the RC-5 off before you connect or disconnect the cable ([RC5 p. 4][rc5]).
+- Until you have the device, use the RC-5 pedal for record/overdub (PEDAL FUNC = TRK REC/PLY, [RC5 p. 13][rc5]).
+
+**Switch C details.**
+
+- TRK PLY/STP switches between play and stop ([RC5 p. 14][rc5]). One tap stops a playing loop; the next tap plays it.
+- Set MEMORY > LOOP > STOP = IMMEDIATE for an immediate stop ([RC5 p. 9][rc5]).
+- TRK CLEAR clears the track ([RC5 p. 14][rc5]).
+- Speculation: with `Press & Long Press`, the Chocolate Plus must wait to see if the press is long. Then the tap (play/stop) can fire on release, not on press down. Test the delay. If it is too long, move Clear to Switch D as a separate `Momentary` switch.
+- The manual does not say if TRK CLEAR works during playback. I do not know. Stop first, then clear, if the hold does nothing.
+
+---
+
+## 4. Troubleshooting and Edge Cases
+
+### 4.1 Toggle state is out of step with the pedal
+
+Cause: a `Toggle (Step 1/2)` switch keeps its own step counter. A knob, a preset change or another switch can change the pedal state without the counter.
+
+- DL4 CC 65, CC 66 and CC 63 are value-based: 0–63 is one state, 64–127 is the other ([DL4 p. 53][dl4]). One extra press brings the counter back in step. No harm occurs.
+- DL4 CC 4 is value-based (see the firmware warning at the top) ([DL4 p. 52][dl4]).
+- RC-5 TRK REVERSE "turns reverse play on/off" ([RC5 p. 14][rc5]). **[UNVERIFIED]** Speculation: the RC-5 may toggle on every message. If so, a 2-step toggle on the Chocolate Plus can drift. Then use `Momentary` with one value.
+- Speculation: a bank change on the Chocolate Plus may reset or keep the step counters. Test it.
+
+### 4.2 No pitch or time warping on the RC-5
+
+- SYNC CLOCK = INTERNAL. With MIDI clock at MIDI IN, the RC-5 follows it ([RC5 p. 15, p. 19][rc5]).
+- The DL4 passes incoming MIDI Clock to THRU even when "Receive MIDI Clock" is Off ([DL4 p. 48][dl4]). INTERNAL on the RC-5 blocks it.
+- No TAP TEMPO, TEMPO UP or TEMPO DOWN on CC#80–87 ([RC5 p. 14][rc5]).
+- You cannot change the memory tempo during recording or overdubbing ([RC5 p. 19][rc5]).
+- RC-5 firmware 1.10 changed the tempo calculation for a first recording without a rhythm. It now uses the memory's tempo setting ([RC5-FW][rc5fw]). Speculation: set the memory TEMPO near your playing tempo before you record.
+- Firmware 1.06 fixed time stretching on WAV files imported over USB ([RC5-FW][rc5fw]).
+
+### 4.3 No accidental tempo change on the DL4
+
+- Do not send CC 64 (TAP Tempo, 64–127) ([DL4 p. 52][dl4]).
+- TAP Footswitch Assign ≠ Tap Tempo; Footswitch 5/6 Assign ≠ Tap Tempo ([DL4 p. 44–45][dl4]).
+- Receive MIDI Clock = Off ([DL4 p. 48][dl4]).
+
+### 4.4 Power-up and power-down order
+
+- RC-5: turn the amp on last, and turn it off first ([RC5 p. 4][rc5]).
+- RC-5: turn the power off before you connect or disconnect an external pedal ([RC5 p. 4][rc5]).
+- DL4: a loop in internal memory is lost at power-off. A microSD card keeps the last loop ([DL4 p. 20, p. 24][dl4]).
+- Order (Speculation): Chocolate Plus (switch at H) → DL4 → RC-5 (plug OUTPUT A) → amp. The controller is then ready before the pedals listen.
+
+### 4.5 TRS cable mismatch
+
+Symptom: the RC-5 ignores all messages, but the DL4 responds.
+
+1. Check the RC-5 cable. Use a Boss BMIDI-5-35 or another Type A cable ([TRS][trs]).
+2. Check DL4 MIDI THRU = On ([DL4 p. 47][dl4]).
+3. Check RC-5 RX CTL CH = 2 and the switch sends on Ch 2 ([RC5 p. 15][rc5]).
+4. The RC-5 troubleshooting list also says: try another MIDI cable, and check the MIDI channels ([RC5 p. 19][rc5]).
+
+### 4.6 Wrong pedal responds
+
+- RC-5 OMNI = ON makes the RC-5 receive Ch 1 too ([RC5 p. 15][rc5]). Set OMNI = OFF.
+- The DL4 has no OMNI setting in its Global Settings table ([DL4 p. 47][dl4]). Speculation: the DL4 ignores messages on other channels.
+
+### 4.7 Accidental wireless off
+
+Holding Chocolate Plus B and C for 3 seconds turns wireless on or off ([MV p. 3][mv]). This only affects BLE. The wired host connection is not affected (Speculation).
+
+---
+
+## 5. Conflicts Between the Requested Map and the Manuals
+
+| # | Request | Manual says | Action in this manual |
+|---|---------|-------------|----------------------|
+| 1 | RC-5 `CTL 1`–`CTL 8` → CC 80–87 | The slots are `CC#80 FUNC`–`CC#87 FUNC`. CTL1/CTL2 are footswitch jack functions ([RC5 p. 13–14][rc5]). | Uses `CC#80 FUNC` names. |
+| 2 | RC-5 "TRK PLY/REC" (record by MIDI) | Not in the CC list. TRK PLY/STP exists ([RC5 p. 14][rc5]). | Bank 1 A records/overdubs through CTL1 (3.8). |
+| 3 | RC-5 "DUB" on CC 81 | Not in the CC list. "DUB MODE" sets OVERDUB/REPLACE only ([RC5 p. 9, p. 14][rc5]). | Overdub is on Bank 1 A (CTL1, REC->DUB). CC#81 = OFF. |
+| 4 | RC-5 "STOP" on CC 83 | No stop-only action. "TRK STOP" in the CC list controls the STOP setting ([RC5 p. 14][rc5]). | Bank 1 C uses TRK PLY/STP with STOP = IMMEDIATE. CC#83 = OFF. |
+| 5 | RC-5 "ONE SHOT" as a stop | CC "TRK 1SHOT" controls the 1SHOT setting ([RC5 p. 14][rc5]). | Kept as a 1SHOT setting toggle. |
+| 6 | RC-5 STOP MODE in SETUP | STOP is a MEMORY > LOOP setting ([RC5 p. 9][rc5]). | Set per memory. |
+| 7 | DL4 CC 4 `127` Active / `0` Bypass | Rev F: 0–63 bypass, 64–127 enable ([DL4 p. 52][dl4]). Rev C: inverted. | Kept, with the firmware warning. |
+| 8 | DL4 CC 18 = reverb bypass | CC 18 = Reverb Predelay/Diffusion ([DL4 p. 52][dl4]). | Uses CC 2 = 15 (Reverb Off) / model number. |
+| 9 | DL4 CC 13 = 127 "infinite" | CC 13 is 0–127 repeats. "Infinite" is not stated ([DL4 p. 52][dl4]). | Kept, [UNVERIFIED]. |
+| 10 | DL4 loop clear macro | No clear CC ([DL4 p. 53][dl4]). | Kept, [UNVERIFIED], with a safer order (3.3). |
+| 11 | DL4 Bank 3 has no Play | CC 61 = 64–127 is Play ([DL4 p. 53][dl4]). No switch sends it. | Gap. Option: Bank 3 D as `Toggle` CC 61 = 127 Play / 0 Stop, and move the clear to Bank 4 C hold. |
+| 12 | DL4 Looper Location "Pre-Delay / Post-Delay" | Name is "Looper Pre/Post Position", values Pre / Post ([DL4 p. 46][dl4]). | Uses manual names. |
+| 13 | DL4 Bank 4 C "Stutter" | CC 62 = Play Once ([DL4 p. 53][dl4]). "Stutter" is not in the manual. | Label "Play Once". |
+| 14 | Chocolate Plus TRS output, Type A | The official manual names jack (12) "Pedal jack" only ([MV p. 2][mv]). | [UNVERIFIED]; host port (13) is the documented path. |
+| 15 | CubeSuite step mode names | Not in the official manual. Firmware notes say "multiple pressing modes" ([MV-FW][mvfw]). | Names kept, [UNVERIFIED]. |
+
+---
+
+## 6. Appendix: Unified Master MIDI Control Reference Table
+
+Ch 1 = Line 6 DL4 MkII. Ch 2 = Boss RC-5. DL4 values: [DL4 p. 51–53][dl4]. RC-5 functions: [RC5 p. 14][rc5]. RC-5 CC values: [UNVERIFIED] for all rows.
+
+| Bank | Switch | Target Device & Ch | Primary Tap Action | Hold Action | CubeSuite Step Mode | MIDI CC & Exact Values | Target Pedal Internal Assignment / Notes |
+|------|--------|--------------------|--------------------|-------------|---------------------|------------------------|-----------------------------------------|
+| 1 | A | RC-5 (CTL1 jack, not MIDI Ch 2) | Record / Overdub | none | Momentary (Press Down) | The message your MIDI-to-switch device needs [UNVERIFIED device] | `CTL1 FUNC` = TRK REC/PLY, REC ACTION = REC->DUB: press 1 record, press 2 overdub, press 3 play. Long press (2 s) = Undo. Backup: RC-5 pedal. See 3.8. |
+| 1 | B | RC-5, Ch 2 | Undo / Redo | none | Momentary (Press Down) | CC 82 = 127 | `CC#82 FUNC` = TRK UND/RED. [OK] function. |
+| 1 | C | RC-5, Ch 2 | Play / Stop | Clear track | Press & Long Press | Tap: CC 80 = 127. Hold: CC 84 = 127 | `CC#80 FUNC` = TRK PLY/STP, `CC#84 FUNC` = TRK CLEAR. MEMORY > LOOP > STOP = IMMEDIATE. Tap may fire on release (3.8). |
+| 1 | D | none | empty | empty | none | no message | Spare. No more core RC-5 functions. |
+| 2 | A | RC-5, Ch 2 | Reverse on / off | none | Toggle (Step 1/2) | Step 1: CC 85 = 127; Step 2: CC 85 = 0 | `CC#85 FUNC` = TRK REVERSE ("Turn reverse play on/off"). With REVERSE ON, no overdub after recording. If one message toggles, use Momentary (4.1). |
+| 2 | B | RC-5, Ch 2 | 1SHOT setting on / off | none | Toggle (Step 1/2) | Step 1: CC 86 = 127; Step 2: CC 86 = 0 | `CC#86 FUNC` = TRK 1SHOT. [CHANGED]: a setting, not a stop. For a clean stop, set MEMORY > LOOP > STOP = FADE OUT. |
+| 2 | C | DL4, Ch 1 | Repeats max / normal | none | Toggle (Step 1/2) | Step 1: CC 13 = 127; Step 2: CC 13 = 45 | Delay Repeats (Feedback), 0–127. "Infinite" [UNVERIFIED]. 45 is a fixed value, not the preset value. |
+| 2 | D | DL4, Ch 1 | Delay preset bypass / active | none | Toggle (Step 1/2) | Step 1: CC 4 = 0 (bypass); Step 2: CC 4 = 127 (active) | Firmware v1.10: 0–63 bypass, 64–127 enable. Firmware 1.01: inverted. Preset mode only. |
+| 3 | A | DL4, Ch 1 | Looper Record | none | Momentary (Press Down) | CC 60 = 127 | Record/Overdub: 64–127 = Record. [OK] |
+| 3 | B | DL4, Ch 1 | Looper Overdub | none | Momentary (Press Down) | CC 60 = 0 | Record/Overdub: 0–63 = Overdub. [OK] |
+| 3 | C | DL4, Ch 1 | Undo / Redo | none | Toggle (Step 1/2) | Step 1: CC 63 = 0 (undo); Step 2: CC 63 = 127 (redo) | Undo/Redo the most recent overdub. [OK] |
+| 3 | D | DL4, Ch 1 | Looper Stop | Loop "clear" macro | Press & Long Press | Tap: CC 61 = 0. Hold: CC 60 = 127, then CC 61 = 0 | Stop [OK]. Macro [UNVERIFIED]: no clear CC exists (3.3). No switch sends Play (CC 61 = 127); see conflict 11. |
+| 4 | A | DL4, Ch 1 | Looper Reverse / Forward | none | Toggle (Step 1/2) | Step 1: CC 65 = 127 (reverse); Step 2: CC 65 = 0 (forward) | Forward/Reverse. [OK] |
+| 4 | B | DL4, Ch 1 | Looper Half / Full speed | none | Toggle (Step 1/2) | Step 1: CC 66 = 127 (half); Step 2: CC 66 = 0 (full) | Full Speed/Half Speed. [OK] |
+| 4 | C | DL4, Ch 1 | Looper Play Once | none | Momentary (Press Down) | CC 62 = 127 | Play Once, 64–127. [OK]. "Stutter" is not in the manual. |
+| 4 | D | DL4, Ch 1 | Reverb off / on | none | Toggle (Step 1/2) | Step 1: CC 2 = 15 (Reverb Off); Step 2: CC 2 = 13 (Hall) | [CHANGED] from CC 18 (Predelay/Diffusion). Replace 13 with your reverb model (0–14). Preset mode only. |
+| 5 | A | DL4, Ch 1 | Straight subdivision cycle | none | Single Step (3-step cycle) | CC 12 = 1 → 4 → 7 | 1/8 → 1/4 → 1/2. [OK]. Preset mode only. |
+| 5 | B | DL4, Ch 1 | Dotted subdivision cycle | none | Single Step (3-step cycle) | CC 12 = 2 → 5 → 8 | 1/8 dotted → 1/4 dotted → 1/2 dotted. [OK] |
+| 5 | C | DL4, Ch 1 | Triplet subdivision cycle | none | Single Step (3-step cycle) | CC 12 = 0 → 3 → 6 | 1/8 triplet → 1/4 triplet → 1/2 triplet. [OK] |
+| 5 | D | DL4, Ch 1 | Reverb/delay routing cycle | none | Single Step (3-step cycle) | CC 19 = 0 → 1 → 2 | Reverb before delay → parallel → reverb after delay. [OK]. Preset mode only. |
+
+Messages never sent by this map: DL4 CC 9 (Classic Looper mode), DL4 CC 64 (TAP Tempo), RC-5 TAP TEMPO / TEMPO UP / TEMPO DOWN / RHYTHM functions.
+
+[dl4]: https://line6.com/data/6/0a00051a1b2767080d403650f/application/pdf/DL4%20MkII%20Owner%27s%20Manual%20-%20English%20.pdf
+[rc5]: https://static.roland.com/assets/media/pdf/RC-5_reference_eng02_W.pdf
+[rc5fw]: https://tr.boss.info/support/by_product/rc-5/updates_drivers/507981
+[trs]: https://support.roland.com/hc/en-us/articles/21521734217499-BMIDI-BCC-series-Is-the-TRS-MIDI-specification-of-the-BMIDI-series-and-BCC-series-Type-A-or-Type-B
+[mv]: https://manualf.oss-cn-hongkong.aliyuncs.com/manual/CUBE-TURNER/Chocolate-Plus.pdf
+[mvfw]: https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FootCtrlPlus/footctrlplus.txt
+[mvdl]: https://www.m-vave.com/download.html
+</script>
+<script>
+(function () {
+  "use strict";
+
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function slug(text) {
+    return text.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9 \-]/g, "").trim().replace(/ /g, "-");
+  }
+
+  function inline(text, refs) {
+    var codes = [];
+    text = text.replace(/`([^`]+)`/g, function (_, c) { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+    text = esc(text);
+    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, label, url) {
+      var ext = /^https?:/.test(url) ? ' target="_blank" rel="noopener"' : "";
+      return '<a href="' + url + '"' + ext + ">" + label + "</a>";
+    });
+    text = text.replace(/\[([^\]]+)\]\[([^\]]+)\]/g, function (m, label, id) {
+      var url = refs[id.toLowerCase()];
+      return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + label + "</a>" : m;
+    });
+    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    text = text.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+    text = text.replace(/\[(OK|CHANGED|UNVERIFIED)\]/g, function (_, t) {
+      var cls = t === "OK" ? "tag-ok" : (t === "CHANGED" ? "tag-chg" : "tag-unv");
+      return '<span class="tag ' + cls + '">[' + t + "]</span>";
+    });
+    text = text.replace(/\u0000(\d+)\u0000/g, function (_, i) { return "<code>" + esc(codes[+i]) + "</code>"; });
+    return text;
+  }
+
+  function splitRow(line) {
+    var s = line.trim();
+    if (s.charAt(0) === "|") { s = s.slice(1); }
+    if (s.charAt(s.length - 1) === "|") { s = s.slice(0, -1); }
+    var cells = [], cur = "", inCode = false;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch === "`") { inCode = !inCode; }
+      if (ch === "|" && !inCode) { cells.push(cur.trim()); cur = ""; } else { cur += ch; }
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+
+  function render(md) {
+    var lines = md.replace(/\r\n/g, "\n").split("\n");
+    var refs = {};
+    lines = lines.filter(function (l) {
+      var m = l.match(/^\[([^\]]+)\]:\s*(\S+)\s*$/);
+      if (m) { refs[m[1].toLowerCase()] = m[2]; return false; }
+      return true;
+    });
+    var out = [], i = 0, para = [];
+    function flush() { if (para.length) { out.push("<p>" + inline(para.join(" "), refs) + "</p>"); para = []; } }
+
+    while (i < lines.length) {
+      var line = lines[i];
+      if (/^```/.test(line)) {
+        flush(); var buf = []; i++;
+        while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
+        i++; out.push("<pre><code>" + esc(buf.join("\n")) + "</code></pre>"); continue;
+      }
+      var h = line.match(/^(#{1,6})\s+(.*)$/);
+      if (h) {
+        flush(); var lvl = h[1].length, txt = h[2];
+        out.push("<h" + lvl + ' id="' + slug(txt) + '">' + inline(txt, refs) + "</h" + lvl + ">"); i++; continue;
+      }
+      if (/^---+\s*$/.test(line)) { flush(); out.push("<hr>"); i++; continue; }
+      if (/^\s*\|/.test(line) && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[i + 1])) {
+        flush(); var head = splitRow(line); i += 2;
+        var html = '<div class="table-wrap"><table><thead><tr>' +
+          head.map(function (c) { return "<th>" + inline(c, refs) + "</th>"; }).join("") + "</tr></thead><tbody>";
+        while (i < lines.length && /^\s*\|/.test(lines[i])) {
+          html += "<tr>" + splitRow(lines[i]).map(function (c) { return "<td>" + inline(c, refs) + "</td>"; }).join("") + "</tr>";
+          i++;
+        }
+        out.push(html + "</tbody></table></div>"); continue;
+      }
+      if (/^>\s?/.test(line)) {
+        flush(); var q = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) { q.push(lines[i].replace(/^>\s?/, "")); i++; }
+        out.push("<blockquote><p>" + inline(q.join(" "), refs) + "</p></blockquote>"); continue;
+      }
+      var li = line.match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+      if (li) {
+        flush(); var ordered = /\d+\./.test(li[2]), tag = ordered ? "ol" : "ul", items = [];
+        while (i < lines.length) {
+          var m2 = lines[i].match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+          if (m2) { items.push(m2[3]); i++; continue; }
+          if (/^\s{2,}\S/.test(lines[i]) && items.length) { items[items.length - 1] += " " + lines[i].trim(); i++; continue; }
+          break;
+        }
+        out.push("<" + tag + ">" + items.map(function (t) { return "<li>" + inline(t, refs) + "</li>"; }).join("") + "</" + tag + ">");
+        continue;
+      }
+      if (/^\s*$/.test(line)) { flush(); i++; continue; }
+      para.push(line.trim()); i++;
+    }
+    flush();
+    return out.join("\n");
+  }
+
+  function show(md, from) {
+    var el = document.getElementById("content");
+    el.innerHTML = render(md) +
+      '<p class="src-note">Rendered from ' + esc(from) + ". Edit pedalboard-midi-manual.md, then run build-index.py to refresh the embedded copy.</p>";
+    if (location.hash) {
+      var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (t) { t.scrollIntoView(); }
+    }
+  }
+
+  var embedded = document.getElementById("md-source").textContent.replace(/<\\\/script/gi, "</script");
+  if (location.protocol === "http:" || location.protocol === "https:") {
+    fetch("pedalboard-midi-manual.md", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.text(); })
+      .then(function (md) { show(md, "pedalboard-midi-manual.md (live file)"); })
+      .catch(function () { show(embedded, "the embedded copy"); });
+  } else {
+    show(embedded, "the embedded copy");
+  }
+})();
+</script>
+</body>
+</html>
